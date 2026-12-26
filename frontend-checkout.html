@@ -1,0 +1,64 @@
+<!-- LiveFame frontend checkout: paste inside the app page.
+     Replace API_BASE with your deployed server URL, e.g. https://livefame-server.onrender.com -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+const API_BASE = 'https://YOUR-SERVER-URL';
+
+async function payWithRazorpay(packId, onSuccess, onFailure) {
+  try {
+    // 1) Create order on backend (amount decided server-side from packId)
+    const res = await fetch(API_BASE + '/api/create-order', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ packId }),
+    });
+    if (!res.ok) throw new Error('Order create failed');
+    const order = await res.json();
+
+    // 2) Open Razorpay Standard Checkout modal (UPI, cards, netbanking, wallets)
+    const rzp = new Razorpay({
+      key: order.key_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: 'LiveFame',
+      description: 'Coin pack purchase',
+      order_id: order.order_id,
+      theme: { color: '#e91e63' },
+      modal: {
+        ondismiss: function () { onFailure && onFailure('Payment cancelled'); },
+      },
+      handler: async function (response) {
+        // 3) Verify signature on backend before crediting coins
+        const v = await fetch(API_BASE + '/api/verify-payment', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        });
+        const result = await v.json();
+        if (result.verified) {
+          onSuccess && onSuccess({ coins: order.coins, paymentId: response.razorpay_payment_id });
+        } else {
+          onFailure && onFailure('Payment verification failed');
+        }
+      },
+    });
+
+    rzp.on('payment.failed', function (response) {
+      onFailure && onFailure(response.error.description || 'Payment failed');
+    });
+
+    rzp.open();
+  } catch (e) {
+    onFailure && onFailure(e.message || 'Something went wrong');
+  }
+}
+
+// Example: buy the 65-coin pack
+// payWithRazorpay('coins_65',
+//   ({ coins }) => { /* credit coins to balance here */ },
+//   (msg) => { alert(msg); });
+</script>
