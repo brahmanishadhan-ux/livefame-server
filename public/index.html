@@ -1,0 +1,2539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>LiveFame</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:#07060d;color:#fff;overflow:hidden;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+  input{font:inherit}
+
+  #app{display:flex;height:100%;height:100dvh}
+
+  /* ---------- side panels (desktop) ---------- */
+  .side{display:none}
+  @media(min-width:1024px){
+    .side{display:flex;flex-direction:column;gap:18px;width:300px;padding:28px 24px;overflow-y:auto}
+    .side h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:#9b93b8;margin:0 0 4px}
+    .side .card{background:#14101f;border:1px solid #241d3a;border-radius:18px;padding:16px}
+    .stat-row{display:flex;justify-content:space-between;padding:7px 0;font-size:14px;color:#cfc9e6}
+    .stat-row b{color:#fff;font-variant-numeric:tabular-nums}
+    .fan-row{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px}
+    .fan-row .coins{margin-left:auto;color:#ffd166;font-weight:700;font-variant-numeric:tabular-nums}
+    .side p{color:#9b93b8;font-size:13px;line-height:1.55;margin:0}
+  }
+
+  /* ---------- phone stage ---------- */
+  #stageWrap{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;
+    background:radial-gradient(900px 600px at 20% -10%,#2b1245 0%,transparent 60%),
+               radial-gradient(900px 600px at 90% 110%,#3d0a2e 0%,transparent 55%),#07060d}
+  #phone{position:relative;width:100%;height:100%;overflow:hidden;background:#0b0914}
+  @media(min-width:700px){
+    #phone{width:min(430px,94vw);height:min(880px,96dvh);border-radius:40px;
+      border:1px solid #2c2347;box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 0 8px #100c1c}
+  }
+
+  .screen{position:absolute;inset:0;display:none;flex-direction:column}
+  .screen.on{display:flex}
+
+  /* ---------- setup ---------- */
+  #setup{padding:26px 22px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow-y:auto;background:
+    radial-gradient(500px 340px at 85% -5%,rgba(255,45,120,.35),transparent 60%),
+    radial-gradient(500px 380px at -10% 30%,rgba(124,58,237,.4),transparent 60%),#0b0914}
+  .live-word{font-size:64px;font-weight:900;letter-spacing:-.02em;line-height:1;margin:6px 0 2px}
+  .live-word i{display:inline-block;width:15px;height:15px;border-radius:50%;background:#ff2d78;
+    margin-left:6px;vertical-align:super;animation:pulse 1.4s infinite}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.6}}
+  .tagline{color:#cfc9e6;font-size:16px;margin:4px 0 22px}
+  .label{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#9b93b8;margin:18px 0 9px}
+  .handle-row{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px 14px}
+  .handle-row span{color:#ff5c9e;font-weight:800;font-size:18px}
+  .handle-row input{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:17px;font-weight:600;min-height:40px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{padding:10px 15px;border-radius:999px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);font-size:14px;font-weight:600;color:#e6e1f5;transition:.15s}
+  .chip.sel{background:#ff2d78;border-color:#ff2d78;color:#fff;box-shadow:0 6px 20px rgba(255,45,120,.45)}
+  .goal-row{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}
+  .goal{padding:12px 4px;border-radius:16px;background:rgba(255,255,255,.07);
+    border:1px solid rgba(255,255,255,.14);text-align:center}
+  .goal b{display:block;font-size:16px}
+  .goal small{color:#9b93b8;font-size:10px}
+  .goal.sel{background:linear-gradient(145deg,#7c3aed,#ff2d78);border-color:transparent}
+  .goal.sel small{color:#ffe3ef}
+  .toggle-row{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:13px 15px;margin-top:10px;text-align:left;width:100%}
+  .toggle-row .tt{flex:1}
+  .toggle-row .tt b{display:block;font-size:15px}
+  .toggle-row .tt small{color:#9b93b8;font-size:12.5px}
+  .switch{width:52px;height:31px;border-radius:999px;background:#3a3355;position:relative;flex:none;transition:.2s}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:25px;height:25px;border-radius:50%;background:#fff;transition:.2s}
+  .switch.on{background:#ff2d78}
+  .switch.on::after{left:24px}
+  #goLive{margin-top:26px;width:100%;padding:17px;border-radius:999px;font-size:18px;font-weight:800;
+    background:linear-gradient(90deg,#ff2d55,#ff2d78,#a855f7);box-shadow:0 14px 34px rgba(255,45,120,.45)}
+  #goLive:active{transform:scale(.98)}
+  .fineprint{color:#7d76a0;font-size:12px;text-align:center;margin:14px 6px 0;line-height:1.5}
+
+  /* ---------- live ---------- */
+  #live{background:#000}
+  #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:none}
+  #stageBg{position:absolute;inset:0;background:
+    radial-gradient(420px 300px at 50% 18%,rgba(255,45,120,.5),transparent 65%),
+    radial-gradient(520px 420px at 15% 85%,rgba(124,58,237,.55),transparent 65%),
+    radial-gradient(420px 360px at 90% 70%,rgba(14,165,233,.35),transparent 65%),
+    linear-gradient(180deg,#1b1030,#0b0914)}
+  .beam{position:absolute;top:-10%;width:130px;height:75%;opacity:.35;filter:blur(6px);
+    background:linear-gradient(180deg,rgba(255,255,255,.85),transparent);transform-origin:top center}
+  .beam.l{left:8%;transform:rotate(16deg);animation:sway 5s ease-in-out infinite alternate}
+  .beam.r{right:8%;transform:rotate(-16deg);animation:sway 6s ease-in-out infinite alternate-reverse}
+  @keyframes sway{from{rotate:-7deg}to{rotate:7deg}}
+  #stageAvatar{position:absolute;left:50%;top:34%;transform:translate(-50%,-50%);text-align:center}
+  #stageAvatar .ring{width:132px;height:132px;margin:0 auto;border-radius:50%;padding:4px;
+    background:conic-gradient(#ff2d78,#a855f7,#0ea5e9,#ff2d78);animation:spin 7s linear infinite}
+  @keyframes spin{to{rotate:360deg}}
+  #stageAvatar .face{width:100%;height:100%;border-radius:50%;background:linear-gradient(145deg,#2b1b4d,#170f2c);
+    display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:#fff;
+    animation:spin 7s linear infinite reverse}
+  #stageAvatar p{margin:14px 0 0;font-weight:700;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .eq{display:flex;gap:4px;justify-content:center;margin-top:12px;height:26px;align-items:flex-end}
+  .eq i{width:5px;border-radius:3px;background:linear-gradient(180deg,#ff5c9e,#a855f7);animation:eq 0.9s ease-in-out infinite alternate}
+  @keyframes eq{from{height:6px}to{height:26px}}
+  .scrim-t{position:absolute;top:0;left:0;right:0;height:130px;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent);pointer-events:none}
+  .scrim-b{position:absolute;bottom:0;left:0;right:0;height:46%;background:linear-gradient(0deg,rgba(0,0,0,.62),transparent);pointer-events:none}
+
+  /* Instagram-live style chrome */
+  #topBar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;
+    padding:calc(12px + env(safe-area-inset-top,0px)) 10px 10px 14px;z-index:6}
+  #hostBtn{display:flex;align-items:center;gap:9px;min-width:0;padding:0;text-align:left}
+  .avatar{width:34px;height:34px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;
+    font-weight:800;font-size:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.4)}
+  #hostAvatar{width:38px;height:38px;font-size:16px;border:2px solid rgba(255,255,255,.85)}
+  #hostName{font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    max-width:128px;text-shadow:0 1px 8px rgba(0,0,0,.75)}
+  #hostBtn .chev{width:17px;height:17px;flex:none;filter:drop-shadow(0 1px 4px rgba(0,0,0,.7))}
+  .top-spacer{flex:1}
+  .live-badge{background:#ff0069;font-weight:800;font-size:13px;letter-spacing:.04em;
+    padding:7px 15px;border-radius:999px;flex:none;box-shadow:0 4px 16px rgba(255,0,105,.45)}
+  .top-icon{width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+  .top-icon svg{width:26px;height:26px;filter:drop-shadow(0 1px 5px rgba(0,0,0,.75))}
+  #metaRow{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));left:14px;z-index:6;
+    display:flex;gap:6px;align-items:center}
+  .meta-pill{display:flex;align-items:center;gap:5px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);
+    border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+  /* right icon rail */
+  #rail{position:absolute;right:8px;top:calc(104px + env(safe-area-inset-top,0px));z-index:6;
+    display:flex;flex-direction:column;align-items:center;gap:17px}
+  .rail-btn{width:42px;height:42px;display:flex;align-items:center;justify-content:center;padding:0;position:relative}
+  .rail-btn svg{width:29px;height:29px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.8))}
+  .rail-btn.off{opacity:.55}
+  .rail-btn.off::after{content:"";position:absolute;width:34px;height:2.5px;border-radius:2px;background:#fff;
+    transform:rotate(-45deg);box-shadow:0 1px 5px rgba(0,0,0,.8)}
+  .rail-btn.active svg{color:#ff5c9e}
+  #giftBtn,#heartBtn{border-radius:50%;width:44px;height:44px}
+  #giftBtn{background:linear-gradient(145deg,#f59e0b,#ff2d78);box-shadow:0 8px 20px rgba(255,45,120,.5)}
+  #giftBtn svg{width:24px;height:24px;fill:#fff;filter:none}
+  #heartBtn{background:rgba(0,0,0,.45);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.25)}
+  #heartBtn svg{width:24px;height:24px;fill:#ff2d78;filter:none}
+  @media(max-height:720px){#rail{gap:9px;top:calc(92px + env(safe-area-inset-top,0px))}
+    .rail-btn{width:38px;height:38px}.rail-btn svg{width:26px;height:26px}}
+  /* follower toast banner */
+  #instaToast{position:absolute;left:12px;right:12px;z-index:9;
+    bottom:calc(88px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;align-items:center;gap:13px;background:rgba(38,38,38,.96);
+    border-radius:15px;padding:15px 16px;opacity:0;transform:translateY(14px);
+    pointer-events:none;transition:.45s cubic-bezier(.2,1,.3,1);box-shadow:0 14px 36px rgba(0,0,0,.5)}
+  #instaToast.show{opacity:1;transform:none}
+  #instaToast .info{width:34px;height:34px;border-radius:50%;background:#fff;color:#111;flex:none;
+    display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;font-family:Georgia,serif}
+  #instaToast p{margin:0;font-size:14.5px;line-height:1.38;font-weight:500}
+  /* guest tile */
+  #guestTile{position:absolute;right:60px;top:calc(104px + env(safe-area-inset-top,0px));z-index:5;
+    width:88px;height:118px;border-radius:16px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:7px;
+    border:1.5px solid rgba(255,255,255,.55);box-shadow:0 14px 32px rgba(0,0,0,.5)}
+  #guestTile.on{display:flex}
+  #guestTile .avatar{width:44px;height:44px;font-size:18px}
+  #guestTile span{font-size:11px;font-weight:700;max-width:78px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    text-shadow:0 1px 6px rgba(0,0,0,.8)}
+  #guestTile small{font-size:9px;font-weight:800;letter-spacing:.08em;background:#ff0069;padding:2px 7px;border-radius:99px}
+
+  #giftAlert{position:absolute;top:19%;left:50%;transform:translate(-50%,-16px) scale(.92);z-index:8;
+    width:min(320px,86%);text-align:center;padding:16px 18px;border-radius:22px;opacity:0;pointer-events:none;
+    background:linear-gradient(150deg,rgba(34,197,94,.94),rgba(21,128,61,.94));
+    box-shadow:0 22px 50px rgba(0,0,0,.5);transition:.35s cubic-bezier(.2,1.4,.4,1)}
+  #giftAlert.show{opacity:1;transform:translate(-50%,0) scale(1)}
+  #giftAlert .gt{font-size:21px;font-weight:900;letter-spacing:.02em}
+  #giftAlert .gs{font-size:14px;margin-top:3px;color:#dcfce7}
+  #giftAlert .gbar{height:7px;border-radius:99px;background:rgba(255,255,255,.3);margin-top:11px;overflow:hidden}
+  #giftAlert .gbar i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .8s ease}
+
+  #milestone{position:absolute;top:36%;left:50%;transform:translate(-50%,0) scale(.8);z-index:8;
+    font-size:30px;font-weight:900;text-align:center;opacity:0;pointer-events:none;width:92%;
+    text-shadow:0 4px 26px rgba(255,45,120,.8),0 2px 8px rgba(0,0,0,.7);transition:.3s}
+  #milestone.show{opacity:1;transform:translate(-50%,0) scale(1)}
+
+  #caption{position:absolute;left:14px;right:84px;bottom:calc(196px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    z-index:6;font-size:15px;font-weight:600;line-height:1.4;text-shadow:0 2px 10px rgba(0,0,0,.85);
+    display:none}
+  #caption.show{display:block}
+  #caption small{display:block;color:#ffb3d1;font-size:11px;font-weight:800;letter-spacing:.1em}
+
+  #comments{position:absolute;left:0;right:60px;bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    z-index:5;padding:0 12px;display:flex;flex-direction:column;gap:9px;
+    max-height:44%;overflow:hidden;justify-content:flex-end;
+    -webkit-mask-image:linear-gradient(180deg,transparent,#000 18%);mask-image:linear-gradient(180deg,transparent,#000 18%)}
+  .comment{display:flex;gap:8px;align-items:flex-start;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .comment .avatar{width:30px;height:30px;font-size:12px;margin-top:1px}
+  .comment .body{font-size:14px;line-height:1.35;text-shadow:0 1px 8px rgba(0,0,0,.9);min-width:0}
+  .comment .name{font-weight:700;color:#e9e4ff}
+  .comment .txt{color:#fff}
+  .badge{font-size:9.5px;font-weight:800;letter-spacing:.05em;padding:2px 6px;border-radius:5px;
+    vertical-align:2px;margin-right:5px;text-transform:uppercase}
+  .badge.fan{background:#ff2d78}.badge.mod{background:#0ea5e9}.badge.vip{background:#f59e0b;color:#231400}
+  .comment.join .body{color:#c9c2e8;font-size:13px}
+  .comment.gift .body{color:#bbf7d0;font-weight:600}
+  .comment.me .name{color:#ffb3d1}
+
+  #hearts{position:absolute;right:48px;bottom:92px;width:64px;height:46%;z-index:4;pointer-events:none;overflow:visible}
+  .heart{position:absolute;bottom:0;animation:floatUp linear forwards;will-change:transform,opacity}
+  .heart svg{display:block;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+  @keyframes floatUp{
+    0%{transform:translate(0,0) scale(.6) rotate(0deg);opacity:0}
+    12%{opacity:1}
+    100%{transform:translate(var(--drift),-46vh) scale(1.15) rotate(var(--rot));opacity:0}
+  }
+
+  #bottomBar{position:absolute;left:0;right:0;bottom:0;z-index:7;display:flex;align-items:center;gap:4px;
+    background:rgba(0,0,0,.82);backdrop-filter:blur(12px);
+    padding:12px 10px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #sayWrap{flex:1;display:flex;align-items:center;background:transparent;
+    border:1.2px solid rgba(255,255,255,.5);border-radius:999px;padding:2px 16px;min-width:0;margin-right:4px}
+  #say{flex:1;min-width:0;background:none;border:0;outline:0;color:#fff;font-size:16px;min-height:42px}
+  #say::placeholder{color:#e8e8e8}
+  .bar-icon{width:42px;height:46px;display:flex;align-items:center;justify-content:center;flex:none;padding:0}
+  .bar-icon svg{width:29px;height:29px}
+  .bar-icon:active{transform:scale(.9)}
+
+  /* gift sheet */
+  #giftSheet{position:absolute;left:0;right:0;bottom:0;z-index:10;background:rgba(16,12,28,.97);
+    border-radius:26px 26px 0 0;padding:18px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(105%);transition:.32s cubic-bezier(.25,1,.4,1)}
+  #giftSheet.open{transform:none}
+  #giftSheet h3{margin:0 0 4px;font-size:17px}
+  #giftSheet p{margin:0 0 14px;color:#9b93b8;font-size:13px}
+  .gift-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .gift-item{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;
+    padding:13px 4px 10px;text-align:center}
+  .gift-item .ge{font-size:30px;line-height:1.15}
+  .gift-item b{display:block;font-size:12.5px;margin-top:3px}
+  .gift-item small{color:#ffd166;font-weight:700;font-size:11.5px}
+  .gift-item:active{transform:scale(.95)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;z-index:11;background:rgba(24,24,28,.98);
+    border-radius:24px 24px 0 0;padding:18px 18px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translateY(105%);transition:.32s cubic-bezier(.25,1,.4,1)}
+  .sheet.open{transform:none}
+  .sheet h3{margin:0 0 4px;font-size:17px}
+  .sheet p{margin:0 0 14px;color:#a8a8b3;font-size:13px;line-height:1.45}
+  .fx-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .fx-item{border-radius:16px;padding:16px 4px 12px;text-align:center;font-size:13px;font-weight:700;
+    border:1.5px solid rgba(255,255,255,.14);color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .fx-item.sel{border-color:#ff0069;box-shadow:0 0 0 1px #ff0069}
+  .menu-item{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:14px 4px;
+    font-size:15.5px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
+  .menu-item:last-child{border-bottom:0}
+  .menu-item small{margin-left:auto;color:#a8a8b3;font-weight:600;font-size:13px}
+  .menu-item.danger{color:#ff4d6d}
+
+  /* ---------- summary ---------- */
+  #summary{padding:30px 22px calc(22px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    overflow-y:auto;text-align:center;background:
+    radial-gradient(500px 340px at 50% -5%,rgba(255,45,120,.4),transparent 62%),
+    radial-gradient(460px 380px at 90% 60%,rgba(124,58,237,.4),transparent 62%),#0b0914}
+  #summary .crown{font-size:56px;line-height:1}
+  #summary h2{font-size:30px;margin:10px 0 4px;font-weight:900}
+  #summary .sub{color:#cfc9e6;margin:0 0 22px}
+  .sum-grid{display:grid;grid-template-columns:1fr 1fr;gap:11px;text-align:left}
+  .sum-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.11);border-radius:19px;padding:15px}
+  .sum-card small{color:#9b93b8;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+  .sum-card b{display:block;font-size:26px;margin-top:4px;font-variant-numeric:tabular-nums}
+  #fameBarWrap{margin:20px 0 4px;text-align:left}
+  #fameBarWrap .fl{display:flex;justify-content:space-between;font-size:13px;color:#cfc9e6;margin-bottom:8px}
+  #fameBar{height:11px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+  #fameBar i{display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,#ff2d78,#a855f7,#0ea5e9);transition:width 1.1s ease}
+  #againBtn{margin-top:24px;width:100%;padding:16px;border-radius:999px;font-size:17px;font-weight:800;
+    background:linear-gradient(90deg,#ff2d55,#ff2d78,#a855f7);box-shadow:0 14px 34px rgba(255,45,120,.4)}
+  #setupBtn{margin-top:10px;width:100%;padding:14px;border-radius:999px;font-size:15px;font-weight:700;
+    background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15)}
+
+  #toast{position:absolute;left:50%;bottom:calc(176px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    transform:translate(-50%,10px);z-index:60;background:rgba(10,8,20,.92);border:1px solid rgba(255,255,255,.18);
+    color:#fff;font-size:13.5px;font-weight:600;padding:11px 17px;border-radius:999px;opacity:0;
+    pointer-events:none;transition:.25s;max-width:88%;text-align:center}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+
+  #setup>*,#summary>*{flex:none}
+  @media(max-width:699px){
+    #setup{padding-top:12px}
+    .live-word{font-size:38px}
+    .live-word i{width:10px;height:10px}
+    .tagline{font-size:13.5px;margin:2px 0 2px}
+    .label{margin:11px 0 6px;font-size:11px}
+    .handle-row input{min-height:34px;font-size:16px}
+    .chips{gap:7px}
+    .chip{padding:7px 12px;font-size:13px;min-height:34px}
+    .goal{padding:8px 4px}
+    .goal b{font-size:15px}
+    .toggle-row{padding:9px 14px;margin-top:7px}
+    .toggle-row .tt b{font-size:14px}
+    #goLive{margin-top:15px;padding:14px;font-size:17px}
+    .fineprint{margin-top:9px;font-size:11px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .beam,.eq i,#stageAvatar .ring,.live-word i{animation:none}
+    .heart{animation-duration:.01s}
+  }
+
+  /* ---------- shop / packs / tones (Parallel-Live style setup) ---------- */
+  #setup{padding:0 18px calc(138px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:radial-gradient(460px 300px at 50% -6%,rgba(255,45,85,.28),transparent 62%),#000}
+  .setup-head{position:sticky;top:0;z-index:8;padding:16px 0 10px;
+    background:linear-gradient(180deg,#000 93%,rgba(0,0,0,0))}
+  .app-top{display:flex;align-items:center;gap:10px}
+  .coin-pill{display:flex;align-items:center;gap:8px;flex:none;padding:7px 14px 7px 8px;border-radius:12px;
+    background:linear-gradient(145deg,#8a6100,#c98f04);border:2px solid #f5c542;
+    font-weight:900;font-size:17px;font-variant-numeric:tabular-nums;box-shadow:0 6px 18px rgba(245,197,66,.25)}
+  .coin-ic{width:27px;height:27px;border-radius:50%;flex:none;display:inline-flex;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 35% 30%,#fff3b0,#ffd60a 55%,#e0a800);color:#8a6100;
+    font-weight:900;font-size:14px;border:2px solid #ffe873;box-shadow:inset 0 0 0 2px rgba(138,97,0,.35)}
+  .coin-ic.sm{width:20px;height:20px;font-size:11px;border-width:1.5px}
+  .app-title{flex:1;text-align:center;font-size:27px;font-weight:900;letter-spacing:.01em;line-height:1.05;min-width:0}
+  .app-title i{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff2d55;margin-left:3px;vertical-align:super}
+  .app-title small{display:block;font-size:10.5px;font-weight:600;letter-spacing:.06em;color:#a8a8b3;margin-top:2px}
+  .pro-btn{flex:none;display:flex;align-items:center;gap:7px;padding:11px 16px;border-radius:14px;
+    background:#26262c;font-weight:900;font-size:17px}
+  .pro-btn svg{width:20px;height:20px}
+  .pro-btn.active{background:linear-gradient(145deg,#ff2d55,#a4133c)}
+  .tabs{display:flex;background:#26262c;border-radius:999px;padding:5px;margin-top:14px}
+  .tabs button{flex:1;padding:11px 4px;border-radius:999px;font-size:15.5px;font-weight:700;color:#b9b9c4}
+  .tabs button.sel{background:#000;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  .trial-banner{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:6px;
+    padding:15px 18px;border-radius:18px;font-size:16.5px;font-weight:800;color:#fff;
+    background:linear-gradient(100deg,#8a6100,#d99a06 55%,#b97e04);box-shadow:0 12px 28px rgba(217,154,6,.3)}
+  .trial-banner .coin-ic{width:34px;height:34px;font-size:17px}
+  .trial-banner .chev-r{margin-left:auto;font-size:24px;font-weight:400}
+  .tab-panel{display:none}
+  .tab-panel.on{display:block}
+  .profile-card{display:flex;align-items:center;gap:14px;background:#1b1b20;border-radius:22px;
+    padding:16px;margin-top:16px}
+  .profile-card .avatar{width:62px;height:62px;font-size:26px;background:linear-gradient(145deg,#ff2d78,#a855f7)}
+  .profile-fields{flex:1;min-width:0}
+  .profile-fields input{display:block;width:100%;background:none;border:0;outline:0;color:#fff;padding:1px 0}
+  #handle{font-size:21px;font-weight:800;min-height:28px}
+  #displayName{font-size:16px;font-weight:600;color:#e8e8ee;min-height:24px}
+  .profile-fields input::placeholder{color:#8e8e99;font-weight:600}
+  .verified{display:none;width:18px;height:18px;vertical-align:-3px;margin-left:5px}
+  .verified.on{display:inline-block}
+  .edit-btn{flex:none;background:#000;border-radius:14px;padding:12px 20px;font-weight:700;font-size:15px}
+  .streak-card{background:#232329;border-radius:18px;padding:18px 16px 14px;margin-top:14px;text-align:center}
+  .streak-card .big{font-size:16.5px;font-weight:600;margin:0}
+  .streak-card .big b{color:#ff2d55}
+  .streak-card .sub2{color:#b9b9c4;font-size:14px;line-height:1.45;margin:8px 4px 14px}
+  .streak-card .sub2 b{color:#ff2d55}
+  .streak-dots{display:flex;justify-content:space-between;max-width:330px;margin:0 auto}
+  .streak-day{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:13px;font-weight:600}
+  .streak-day .dot{width:34px;height:34px;border-radius:50%;background:#3a3a42;color:#8e8e99;
+    display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:900}
+  .streak-day.today .dot{background:#ff2d55;color:#fff;box-shadow:0 6px 16px rgba(255,45,85,.5)}
+  .tone-head{text-align:center;font-size:16px;line-height:1.45;margin:22px 18px 14px}
+  .tone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .tone-card{background:#151518;border:2px solid #33333b;border-radius:20px;padding:16px 8px 13px;
+    text-align:center;transition:.15s;min-height:150px}
+  .tone-card .te{font-size:27px;line-height:1.2}
+  .tone-card b{display:block;font-size:16.5px;margin:7px 0 8px}
+  .tone-card small{color:#c9c9d4;font-size:11.5px;line-height:1.4;display:block}
+  .tone-card.sel{border-color:#ff2d55;background:rgba(255,45,85,.13);box-shadow:0 10px 24px rgba(255,45,85,.25)}
+  .audience-text{text-align:center;color:#d7d7df;font-size:16px;line-height:1.5;margin:18px 6px 16px}
+  .audience-text b{color:#ff2d55}
+  .pack-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .pack-card{background:#151518;border:2px solid #33333b;border-radius:20px;padding:18px 6px 14px;
+    text-align:center;position:relative;transition:.15s}
+  .pack-card.wide{grid-column:span 2;padding:16px 6px}
+  .pack-card .pv{font-size:19px;font-weight:800;line-height:1.25}
+  .pack-card.wide .pv{font-size:23px}
+  .pack-card .pc{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:7px;
+    font-weight:800;font-size:15.5px;font-variant-numeric:tabular-nums}
+  .pack-card .owned-tag{position:absolute;top:8px;right:8px;background:#22c55e;color:#04150a;
+    font-size:9px;font-weight:900;letter-spacing:.05em;padding:2px 7px;border-radius:99px;text-transform:uppercase}
+  .pack-card.sel{border-color:#ff2d55;background:rgba(255,45,85,.13);box-shadow:0 10px 24px rgba(255,45,85,.25)}
+  .slider-block{margin-top:22px}
+  .slider-block .sl-row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .slider-block label{font-size:14.5px;font-weight:600}
+  .slider-block .sl-val{font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums}
+  .slider-block input[type=range]{width:100%;accent-color:#ff2d55;height:36px;margin:2px 0 0}
+  .slider-ends{display:flex;justify-content:space-between;color:#b9b9c4;font-size:13px;font-weight:600}
+  .save-btn{width:100%;margin-top:16px;padding:15px;border-radius:16px;font-weight:800;font-size:15.5px;
+    background:linear-gradient(90deg,#ff2d55,#ff2d78,#a855f7)}
+  .saved-card{display:flex;align-items:center;gap:12px;background:#1b1b20;border:1px solid #33333b;
+    border-radius:18px;padding:14px 16px;margin-top:11px;text-align:left;width:100%}
+  .saved-card .sc-main{flex:1;min-width:0}
+  .saved-card b{display:block;font-size:15.5px}
+  .saved-card small{color:#b9b9c4;font-size:12.5px;line-height:1.45;display:block;margin-top:2px}
+  .saved-del{flex:none;color:#ff4d6d;font-weight:800;font-size:13px;padding:8px}
+  .saved-empty{color:#b9b9c4;text-align:center;line-height:1.55;margin:26px 14px;font-size:14.5px}
+  #startBar{position:absolute;left:0;right:0;bottom:0;z-index:9;display:flex;align-items:flex-end;gap:10px;
+    padding:26px 16px calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,rgba(0,0,0,0),#000 42%)}
+  #invitePill{flex:1;max-width:168px;display:flex;align-items:center;gap:9px;text-align:left;
+    background:#26262c;border-radius:16px;padding:11px 13px;font-size:12.5px;font-weight:700;line-height:1.35}
+  #invitePill svg{width:20px;height:20px;flex:none}
+  #invitePill.claimed{background:rgba(34,197,94,.2);color:#bbf7d0}
+  .start-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;margin:0 auto}
+  #goLive{width:72px;height:72px;border-radius:50%;margin:0;padding:0;flex:none;
+    background:radial-gradient(circle at 38% 32%,#ff5c74,#e8112d 65%);
+    border:5px solid #4a4a52;box-shadow:0 0 0 3px #26262c,0 16px 36px rgba(232,17,45,.5)}
+  #goLive:active{transform:scale(.95)}
+  .start-wrap span{font-weight:800;font-size:15px}
+  .start-spacer{flex:1;max-width:168px}
+
+  /* overlays: coin shop / confirm / pro */
+  .overlay{position:absolute;inset:0;z-index:30;display:none}
+  .overlay.open{display:block}
+  .overlay .backdrop{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+  .shop-sheet{position:absolute;left:0;right:0;bottom:0;max-height:92%;overflow-y:auto;background:#000;
+    border-radius:26px 26px 0 0;animation:sheetUp .32s cubic-bezier(.25,1,.4,1)}
+  @keyframes sheetUp{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+  .shop-head{position:sticky;top:0;z-index:2;background:#fff;color:#111;text-align:center;font-size:21px;font-weight:800;
+    padding:17px 52px 15px;border-radius:26px 26px 0 0;position:relative}
+  .shop-close{position:absolute;right:12px;top:9px;width:38px;height:38px;font-size:21px;color:#111;font-weight:700}
+  .shop-body{padding:16px 16px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .shop-balance{display:flex;align-items:center;gap:9px;font-weight:800;font-size:15.5px;margin-bottom:13px}
+  .shop-balance .demo-tag{margin-left:auto}
+  .demo-tag{background:rgba(245,197,66,.16);color:#ffd166;border:1px solid rgba(245,197,66,.45);
+    font-size:10.5px;font-weight:900;letter-spacing:.07em;padding:4px 9px;border-radius:99px;text-transform:uppercase}
+  .shop-body .trial-banner{margin:0 0 14px}
+  .trial-banner small{display:block;font-size:13px;font-weight:600;opacity:.92;margin-top:2px}
+  .coin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .coin-card{background:#1b1b20;border:2px solid #33333b;border-radius:18px;padding:17px 4px 14px;text-align:center}
+  .coin-card:active{transform:scale(.96)}
+  .coin-card .cc{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:900;font-size:17px;
+    font-variant-numeric:tabular-nums}
+  .coin-card .cp{margin-top:6px;font-size:15.5px;font-weight:600;color:#e8e8ee}
+  .shop-note{color:#a8a8b3;font-size:12.5px;text-align:center;line-height:1.55;margin:15px 8px 0}
+  .confirm-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(340px,90%);
+    background:#1d1d23;border:1px solid #3a3a44;border-radius:24px;padding:24px 22px;text-align:center;
+    animation:confirmUp .28s cubic-bezier(.25,1,.4,1)}
+  @keyframes confirmUp{from{transform:translate(-50%,-42%);opacity:.4}to{transform:translate(-50%,-50%);opacity:1}}
+  .confirm-card h3{margin:0 0 8px;font-size:20px}
+  .confirm-card p{color:#c9c9d4;font-size:14.5px;line-height:1.55;margin:0 0 6px}
+  .confirm-card .price{font-size:27px;font-weight:900;margin:12px 0 4px}
+  .confirm-actions{display:flex;gap:10px;margin-top:18px}
+  .confirm-actions button{flex:1;padding:14px;border-radius:999px;font-weight:800;font-size:15px}
+  #confirmNo{background:#33333b}
+  #confirmYes{background:linear-gradient(90deg,#ff2d55,#ff2d78)}
+  #proOverlay{background:#000;overflow-y:auto;z-index:32}
+  .pro-inner{padding:26px 20px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .pro-close{position:sticky;top:12px;display:block;margin:12px 14px -52px auto;width:40px;height:40px;font-size:24px;z-index:2}
+  .pro-inner h2{text-align:center;font-size:31px;font-weight:900;margin:14px 0 2px}
+  .pro-inner h2 .pro-word{display:block;color:#ff2d55;font-size:44px;letter-spacing:.02em}
+  .pro-watching{text-align:center;font-size:31px;font-weight:900;margin:12px 0 4px}
+  .pro-watching span{color:#ff2d55}
+  .pro-sub{text-align:center;color:#a8a8b3;font-size:14px;line-height:1.5;margin:0 26px 18px}
+  .pro-chat{border:1.5px solid rgba(255,45,85,.55);border-radius:18px;padding:15px 16px;font-size:14px;line-height:1.75}
+  .pro-chat .pc-head{color:#ff2d55;font-weight:800;display:flex;justify-content:space-between;margin-bottom:6px}
+  .pro-chat b{font-weight:800}
+  .pro-access{font-size:23px;font-weight:900;margin:26px 0 12px}
+  .pro-benefit{display:flex;align-items:center;gap:12px;font-size:15px;font-weight:700;padding:7px 0}
+  .pro-benefit .pb-ic{width:26px;height:26px;flex:none;display:flex;align-items:center;justify-content:center;font-size:17px}
+  .plan-card{display:flex;align-items:center;gap:14px;width:100%;text-align:left;background:#1b1b20;
+    border:2px solid #33333b;border-radius:18px;padding:16px;margin-top:12px}
+  .plan-card.sel{border-color:#fff}
+  .plan-card .radio{width:26px;height:26px;border-radius:50%;border:2px solid #8e8e99;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .plan-card.sel .radio::after{content:"";width:13px;height:13px;border-radius:50%;background:#fff}
+  .plan-card b{font-size:17px}
+  .plan-card small{display:block;color:#b9b9c4;font-size:13px;margin-top:2px}
+  #tryFree{width:100%;margin-top:18px;padding:17px;border-radius:16px;background:#fff;color:#111;
+    font-size:19px;font-weight:900}
+  #tryFree.active{background:#22c55e;color:#04150a}
+  .pro-links{display:flex;justify-content:space-between;margin-top:16px}
+  .pro-links button{color:#a8a8b3;font-size:13px;font-weight:600;padding:8px 2px}
+  #sumWallet{color:#ffd166;font-weight:800;font-size:14.5px;margin:16px 0 0}
+  @media(max-width:699px){
+    .app-title{font-size:22px}
+    .coin-pill{font-size:15px;padding:6px 11px 6px 7px}
+    .pro-btn{padding:9px 13px;font-size:15px}
+    .tone-card{min-height:138px;padding:13px 6px 11px}
+    .tone-card b{font-size:15px}
+    .pack-card .pv{font-size:16.5px}
+    #invitePill{font-size:11.5px;max-width:142px}
+    .start-spacer{max-width:142px}
+    #goLive{width:66px;height:66px}
+  }
+  /* ---------- payment checkout (Razorpay TEST MODE) ---------- */
+  #payOverlay,#historyOverlay{position:absolute;inset:0;z-index:50;display:none;background:#f2f5fa;color:#17233b;overflow-y:auto}
+  #payOverlay.open,#historyOverlay.open{display:block}
+  .pay-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:11px;background:#fff;
+    padding:calc(13px + env(safe-area-inset-top,0px)) 16px 13px;border-bottom:1px solid #e3e9f2}
+  .pay-head .merchant{width:42px;height:42px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,#ff2d55,#a855f7);color:#fff;font-weight:900;font-size:15px}
+  .pay-head .mh{flex:1;min-width:0}
+  .pay-head .mh b{display:block;font-size:16px}
+  .pay-head .mh small{color:#68758c;font-size:12px}
+  .pay-head .amt{font-weight:900;font-size:17px;font-variant-numeric:tabular-nums}
+  .pay-nav{width:38px;height:38px;border-radius:50%;background:#eef2f8;color:#17233b;font-size:19px;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .demo-banner{margin:14px 16px 0;background:#fff4d6;border:1.5px dashed #e0a800;color:#7a5200;border-radius:14px;
+    padding:11px 14px;font-size:13px;font-weight:700;line-height:1.5;text-align:center}
+  .pay-step{display:none;padding:18px 16px calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .pay-step.on{display:block}
+  .pay-step h2{font-size:20px;margin:2px 0 14px}
+  .pay-card{background:#fff;border:1px solid #e3e9f2;border-radius:17px;padding:16px}
+  .sum-item{display:flex;align-items:center;gap:13px}
+  .sum-item .coin-ic{width:46px;height:46px;font-size:21px}
+  .sum-item .si{flex:1;min-width:0}
+  .sum-item b{display:block;font-size:16.5px}
+  .sum-item small{color:#68758c;font-size:13px;line-height:1.4;display:block;margin-top:2px}
+  .sum-item .sp{font-weight:900;font-size:17px}
+  .sum-rows{margin-top:15px;border-top:1px dashed #d7e0ec;padding-top:12px}
+  .sum-row{display:flex;justify-content:space-between;padding:5px 0;font-size:14px;color:#46536b;font-variant-numeric:tabular-nums}
+  .sum-row.total{border-top:1px solid #e3e9f2;margin-top:8px;padding-top:12px;font-size:17px;font-weight:900;color:#17233b}
+  .balance-after{margin-top:13px;background:#eaf7ee;color:#166534;border-radius:12px;padding:11px 13px;font-size:13.5px;font-weight:700}
+  .pay-primary{width:100%;margin-top:18px;padding:16px;border-radius:14px;background:#2f6fed;color:#fff;
+    font-size:17px;font-weight:900;box-shadow:0 12px 26px rgba(47,111,237,.35)}
+  .pay-primary:active{transform:scale(.985)}
+  .pay-primary:disabled{opacity:.55;box-shadow:none}
+  .rzp-row{display:flex;align-items:center;gap:12px;background:#fff;border:1.5px solid #e3e9f2;
+    border-radius:17px;padding:16px;margin-bottom:11px}
+  .rzp-row.first{border-color:#2f6fed;box-shadow:0 8px 22px rgba(47,111,237,.14)}
+  .rzp-row .mic{width:40px;height:40px;border-radius:11px;flex:none;display:flex;align-items:center;
+    justify-content:center;font-size:19px;background:#eef2f8}
+  .rzp-row .mt{flex:1;min-width:0}
+  .rzp-row b{display:block;font-size:15.5px}
+  .rzp-row small{color:#68758c;font-size:12.5px}
+  .test-hint{background:#eef4ff;border:1px solid #c7dbff;color:#1e3a6e;border-radius:13px;
+    padding:12px 14px;font-size:13.5px;font-weight:600;line-height:1.6;margin:2px 0 14px}
+  .pay-secure{text-align:center;color:#68758c;font-size:12.5px;line-height:1.55;margin:14px 10px 0}
+  .mini-summary{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e3e9f2;border-radius:14px;
+    padding:12px 14px;margin-bottom:16px;font-size:14px}
+  .mini-summary b{flex:1;min-width:0}
+  .mini-summary .amt{font-weight:900}
+  .method{background:#fff;border:1.5px solid #e3e9f2;border-radius:17px;margin-bottom:11px;overflow:hidden}
+  .method.sel{border-color:#2f6fed;box-shadow:0 8px 22px rgba(47,111,237,.14)}
+  .method-head{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px;color:#17233b}
+  .method-head .mic{width:40px;height:40px;border-radius:11px;flex:none;display:flex;align-items:center;justify-content:center;
+    font-size:19px;background:#eef2f8}
+  .method-head .mt{flex:1;min-width:0}
+  .method-head b{display:block;font-size:15.5px}
+  .method-head small{color:#68758c;font-size:12.5px}
+  .rec-badge{background:#eaf7ee;color:#166534;font-size:10px;font-weight:900;letter-spacing:.05em;
+    padding:3px 8px;border-radius:99px;text-transform:uppercase}
+  .method-head .mchev{color:#98a5ba;font-size:19px;transition:.2s}
+  .method.sel .mchev{transform:rotate(90deg)}
+  .method-body{display:none;padding:2px 16px 17px}
+  .method.sel .method-body{display:block}
+  .upi-seg{display:flex;background:#eef2f8;border-radius:12px;padding:4px;margin-bottom:14px}
+  .upi-seg button{flex:1;padding:9px 2px;border-radius:9px;font-size:13px;font-weight:800;color:#68758c}
+  .upi-seg button.sel{background:#fff;color:#17233b;box-shadow:0 2px 8px rgba(23,35,59,.13)}
+  .upi-panel{display:none}
+  .upi-panel.on{display:block}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12.5px;font-weight:800;color:#46536b;margin-bottom:6px}
+  .field input{width:100%;border:1.5px solid #cfd9e8;border-radius:12px;padding:13px 14px;font-size:16px;color:#17233b;
+    background:#fff;outline:none;min-height:48px}
+  .field input:focus{border-color:#2f6fed;box-shadow:0 0 0 3px rgba(47,111,237,.16)}
+  .field input.bad{border-color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.13)}
+  .field-row{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  .verify-row{display:flex;gap:9px}
+  .verify-row input{flex:1;min-width:0}
+  .verify-btn{flex:none;padding:0 18px;border-radius:12px;background:#17233b;color:#fff;font-weight:800;font-size:14px}
+  .verify-msg{font-size:13px;font-weight:700;margin-top:8px;display:none;line-height:1.45}
+  .verify-msg.ok{display:block;color:#166534}
+  .verify-msg.err{display:block;color:#b91c1c}
+  .app-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .app-btn{display:flex;align-items:center;gap:10px;border:1.5px solid #e3e9f2;border-radius:14px;padding:14px 13px;
+    font-weight:800;font-size:14.5px;color:#17233b;text-align:left;background:#fff}
+  .app-btn .app-dot{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;
+    color:#fff;font-weight:900;font-size:14px}
+  .app-btn.sel{border-color:#2f6fed;background:#eef4ff}
+  .opt-list{display:flex;flex-direction:column;gap:9px}
+  .opt-btn{display:flex;align-items:center;gap:11px;border:1.5px solid #e3e9f2;border-radius:13px;padding:13px 14px;
+    font-weight:700;font-size:14.5px;color:#17233b;text-align:left;background:#fff;width:100%}
+  .opt-btn .radio2{width:21px;height:21px;border-radius:50%;border:2px solid #b8c4d8;flex:none;
+    display:flex;align-items:center;justify-content:center}
+  .opt-btn.sel{border-color:#2f6fed;background:#eef4ff}
+  .opt-btn.sel .radio2{border-color:#2f6fed}
+  .opt-btn.sel .radio2::after{content:"";width:11px;height:11px;border-radius:50%;background:#2f6fed}
+  .qr-box{text-align:center}
+  .qr-frame{display:inline-block;background:#fff;border:2px solid #17233b;border-radius:16px;padding:14px;line-height:0}
+  .qr-frame svg{width:186px;height:186px}
+  .qr-box p{color:#46536b;font-size:13.5px;line-height:1.55;margin:12px 6px 0}
+  .qr-box .qr-amt{font-size:19px;font-weight:900;color:#17233b}
+  .pay-error{display:none;background:#fdecec;color:#b91c1c;border:1px solid #f5c2c2;border-radius:13px;
+    padding:12px 14px;font-size:13.5px;font-weight:700;line-height:1.5;margin:4px 0 12px}
+  .pay-error.show{display:block}
+  .pay-footer{position:sticky;bottom:0;background:linear-gradient(180deg,rgba(242,245,250,0),#f2f5fa 30%);
+    padding:16px 0 calc(4px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .pay-footer .pay-primary{margin-top:0}
+  #payStepMethods .pay-footer{position:static;background:none;padding-top:2px}
+  .center-step{text-align:center;padding-top:44px}
+  .spinner{width:76px;height:76px;margin:0 auto 22px;border-radius:50%;border:7px solid #dbe6f7;
+    border-top-color:#2f6fed;animation:payspin .85s linear infinite}
+  @keyframes payspin{to{transform:rotate(360deg)}}
+  .center-step h2{font-size:23px;margin-bottom:8px}
+  .center-step .csub{color:#46536b;font-size:15px;line-height:1.6;margin:0 14px}
+  .countdown{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;margin:18px 0 4px;color:#2f6fed}
+  .proc-steps{text-align:left;max-width:320px;margin:24px auto 0;display:flex;flex-direction:column;gap:13px}
+  .proc-step{display:flex;align-items:center;gap:11px;color:#98a5ba;font-size:14.5px;font-weight:700}
+  .proc-step .pdot{width:26px;height:26px;border-radius:50%;background:#e3e9f2;color:#fff;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900}
+  .proc-step.doing{color:#17233b}
+  .proc-step.doing .pdot{background:#2f6fed;animation:pulse 1.1s infinite}
+  .proc-step.done{color:#166534}
+  .proc-step.done .pdot{background:#22c55e}
+  .dont-back{margin:26px auto 0;max-width:340px;background:#fff4d6;color:#7a5200;border-radius:12px;
+    padding:11px 14px;font-size:13px;font-weight:800;line-height:1.5}
+  .cancel-pay{margin-top:18px;color:#b91c1c;font-weight:800;font-size:14.5px;padding:10px 16px}
+  .tick-wrap{width:96px;height:96px;margin:0 auto 20px}
+  .tick-wrap svg{width:100%;height:100%}
+  .tick-circle{fill:none;stroke:#22c55e;stroke-width:3.4;stroke-linecap:round;
+    stroke-dasharray:290;stroke-dashoffset:290;animation:tickdraw .7s ease forwards}
+  .tick-mark{fill:none;stroke:#22c55e;stroke-width:4.6;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:60;stroke-dashoffset:60;animation:tickdraw .45s .55s ease forwards}
+  @keyframes tickdraw{to{stroke-dashoffset:0}}
+  .fail-circle{width:96px;height:96px;margin:0 auto 20px;border-radius:50%;background:#fdecec;color:#dc2626;
+    display:flex;align-items:center;justify-content:center;font-size:46px;font-weight:900}
+  .result-card{text-align:left;margin-top:22px}
+  .result-card .sum-row{font-size:14px}
+  .result-card .sum-row b{color:#17233b;text-align:right;word-break:break-all}
+  .benefit-line{background:#eaf7ee;color:#166534;border-radius:13px;padding:13px 15px;font-weight:800;
+    font-size:15px;margin-top:18px;line-height:1.5}
+  .ghost-btn{width:100%;margin-top:11px;padding:15px;border-radius:14px;background:#fff;border:1.5px solid #cfd9e8;
+    color:#17233b;font-weight:800;font-size:15px}
+  .history-btn{margin-left:9px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);
+    padding:7px 13px;border-radius:99px;font-size:12.5px;font-weight:800}
+  .txn{background:#fff;border:1px solid #e3e9f2;border-radius:16px;padding:15px 16px;margin-bottom:11px}
+  .txn .t-top{display:flex;align-items:flex-start;gap:10px}
+  .txn .t-main{flex:1;min-width:0}
+  .txn b{display:block;font-size:15px}
+  .txn small{color:#68758c;font-size:12.5px;line-height:1.55;display:block;margin-top:2px;overflow-wrap:break-word}
+  .txn .t-amt{font-weight:900;font-size:16px;font-variant-numeric:tabular-nums}
+  .status-chip{font-size:10.5px;font-weight:900;letter-spacing:.05em;padding:4px 9px;border-radius:99px;text-transform:uppercase;flex:none}
+  .status-chip.success{background:#eaf7ee;color:#166534}
+  .status-chip.failed{background:#fdecec;color:#b91c1c}
+  .status-chip.cancelled{background:#fff4d6;color:#7a5200}
+  .history-empty{text-align:center;color:#68758c;line-height:1.6;padding:44px 24px;font-size:15px}
+  @media(prefers-reduced-motion:reduce){.spinner,.tick-circle,.tick-mark{animation-duration:.01s}}
+  .coin-pill{position:relative}
+  .coin-pill.credited{animation:coinPop .65s cubic-bezier(.2,1.6,.4,1)}
+  @keyframes coinPop{0%{transform:scale(1)}35%{transform:scale(1.16);box-shadow:0 0 0 5px rgba(245,197,66,.45),0 10px 26px rgba(245,197,66,.55)}100%{transform:scale(1)}}
+  .coin-plus{position:absolute;right:2px;top:-20px;color:#ffd166;font-weight:900;font-size:15px;pointer-events:none;
+    text-shadow:0 2px 8px rgba(0,0,0,.75);animation:coinPlus 1.7s ease forwards;white-space:nowrap}
+  @keyframes coinPlus{0%{opacity:0;transform:translateY(8px)}18%{opacity:1}100%{opacity:0;transform:translateY(-20px)}}
+
+  /* ---------- clear disclosure / legal (payment se pehle) ---------- */
+  .sim-notice{margin-top:14px;background:#fff4d6;color:#4a3200;border:2px solid #e0a800;
+    border-radius:18px;padding:15px 16px;text-align:left}
+  .sim-notice b{display:block;font-size:16px;line-height:1.35}
+  .sim-notice p{margin:6px 0 0;font-size:14.5px;line-height:1.55;font-weight:600}
+  .sim-notice .sim-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  .sim-notice .sim-links button{background:#4a3200;color:#fff;border-radius:999px;
+    padding:8px 13px;font-size:13px;font-weight:800}
+  .disclosure-box{background:#fff4d6;color:#4a3200;border:2px solid #e0a800;border-radius:17px;
+    padding:15px 16px;text-align:left;margin:14px 0}
+  .disclosure-box b.db-title{display:block;font-size:15.5px;line-height:1.4;margin-bottom:7px}
+  .disclosure-box ul{margin:0;padding-left:19px;font-size:14px;line-height:1.6;font-weight:600}
+  .disclosure-box li{margin:3px 0}
+  .disclosure-box p{margin:9px 0 0;font-size:13.5px;line-height:1.55;font-weight:700}
+  .disclosure-box .db-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  .disclosure-box .db-links button{background:#4a3200;color:#fff;border-radius:999px;
+    padding:8px 13px;font-size:13px;font-weight:800}
+  .shop-body .disclosure-box,.pro-inner .disclosure-box{margin:0 0 15px}
+  .pro-inner .disclosure-box{margin-top:16px}
+  .pay-footer .disclosure-box{margin:0 0 13px;padding:13px 15px}
+  .pay-footer .disclosure-box ul{font-size:13.5px}
+  .legal-links{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:24px 0 4px}
+  .legal-links button{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:10px 15px;font-size:13.5px;font-weight:800;color:#fff}
+  .legal-foot-note{color:#b9b9c4;font-size:12.5px;text-align:center;line-height:1.55;margin:10px 8px 0}
+  #legalOverlay{position:absolute;inset:0;z-index:70;display:none;background:#fff;color:#17233b;overflow-y:auto}
+  #legalOverlay.open{display:block}
+  .legal-body{padding:20px 20px calc(34px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  .legal-body h2{font-size:24px;margin:4px 0 6px}
+  .legal-body h3{font-size:18px;margin:26px 0 8px;padding-top:18px;border-top:1px solid #e3e9f2}
+  .legal-body h3:first-of-type{border-top:0;padding-top:0}
+  .legal-body p,.legal-body li{font-size:15px;line-height:1.65;color:#2b3850}
+  .legal-body p{margin:0 0 10px}
+  .legal-body ul{margin:0 0 12px;padding-left:20px}
+  .legal-body li{margin:5px 0}
+  .legal-callout{background:#fff4d6;border:2px solid #e0a800;color:#4a3200;border-radius:15px;
+    padding:14px 16px;font-size:15px;line-height:1.6;font-weight:700;margin:14px 0}
+  .legal-updated{color:#68758c;font-size:13px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <aside class="side" aria-label="Live stats">
+    <div>
+      <h2>Stream Stats</h2>
+      <div class="card">
+        <div class="stat-row"><span>Viewers now</span><b id="sideViewers">0</b></div>
+        <div class="stat-row"><span>Peak viewers</span><b id="sidePeak">0</b></div>
+        <div class="stat-row"><span>Likes</span><b id="sideLikes">0</b></div>
+        <div class="stat-row"><span>Comments</span><b id="sideComments">0</b></div>
+        <div class="stat-row"><span>Gifts</span><b id="sideGifts">0</b></div>
+        <div class="stat-row"><span>Coins earned</span><b id="sideCoins">0</b></div>
+      </div>
+    </div>
+    <div>
+      <h2>Top Fans</h2>
+      <div class="card" id="topFans"><p>Go live and your biggest AI fans will show up here.</p></div>
+    </div>
+    <p>Every viewer, comment and gift here is simulated by AI fans — a private stage to practice speaking, storytelling and confidence with zero judgment.</p>
+  </aside>
+
+  <div id="stageWrap">
+    <div id="phone">
+
+      <!-- SETUP -->
+      <section class="screen on" id="setup">
+        <div class="setup-head">
+          <div class="app-top">
+            <button class="coin-pill" id="coinPill" aria-label="Open Coin Shop">
+              <span class="coin-ic">C</span><span id="coinBalance">100</span>
+            </button>
+            <div class="app-title">LIVEFAME<i></i><small>AI FANS · DEMO STUDIO</small></div>
+            <button class="pro-btn" id="proBtn" aria-label="Open Pro">
+              <svg viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8z" fill="#ff2d55"/><path d="M5 8h14M12 2L8.5 8 12 22l3.5-14z" fill="none" stroke="#ffb3c2" stroke-width="1.1"/></svg>
+              <span id="proBtnText">Pro</span>
+            </button>
+          </div>
+          <div class="tabs" role="tablist">
+            <button data-tab="basic" class="sel">Basic</button>
+            <button data-tab="audience">Audience</button>
+            <button data-tab="saved">Saved</button>
+          </div>
+        </div>
+
+        <button class="trial-banner" id="trialBanner">
+          <span class="coin-ic">C</span>
+          <span>Get coins with a free trial</span>
+          <span class="chev-r">›</span>
+        </button>
+
+        <div class="sim-notice" role="note" aria-label="Important: simulated live disclosure">
+          <b>⚠️ Pehle clear samajh lo — ye simulated live hai</b>
+          <p>Viewers, comments aur gifts <u>AI-generated</u> hain, real log nahi. Ye sirf entertainment / practice ke liye hai. Isse Instagram ya YouTube par real viewers, followers ya paisa nahi badhega.</p>
+          <div class="sim-links">
+            <button type="button" data-legal="terms">Terms &amp; Refund Policy</button>
+            <button type="button" data-legal="privacy">Privacy Policy</button>
+          </div>
+        </div>
+
+        <!-- BASIC -->
+        <div class="tab-panel on" id="tab-basic">
+          <div class="profile-card">
+            <div class="avatar" id="profileAvatar">Y</div>
+            <div class="profile-fields">
+              <input id="handle" placeholder="your_username" maxlength="24" autocomplete="off" aria-label="Your handle">
+              <input id="displayName" placeholder="Your Name" maxlength="24" autocomplete="off" aria-label="Your name">
+            </div>
+            <button class="edit-btn" id="editProfile">Edit</button>
+          </div>
+
+          <div class="streak-card">
+            <p class="big">Your Live can have up to <b id="streakViewers">200</b> viewers</p>
+            <p class="sub2">You are on a <b>1 Day Streak</b> go live today to continue your climb to stardom!</p>
+            <div class="streak-dots" id="streakDots"></div>
+          </div>
+
+          <p class="tone-head">Set tone of the audience during your<br>live session</p>
+          <div class="tone-grid" id="toneGrid"></div>
+
+          <div class="label">What are you doing live?</div>
+          <div class="chips" id="topicChips"></div>
+
+          <div class="label">Stage</div>
+          <button class="toggle-row" id="camToggle" aria-pressed="true">
+            <span class="tt"><b>Use my camera</b><small>See yourself on stage, like a real live</small></span>
+            <span class="switch on" id="camSwitch"></span>
+          </button>
+          <button class="toggle-row" id="soundToggle" aria-pressed="true">
+            <span class="tt"><b>Fan sounds</b><small>Pops and chimes when gifts land</small></span>
+            <span class="switch on" id="soundSwitch"></span>
+          </button>
+          <p class="fineprint">Simulation for fun and practice — all viewers are AI fans, not real people. Nothing is broadcast anywhere.</p>
+        </div>
+
+        <!-- AUDIENCE -->
+        <div class="tab-panel" id="tab-audience">
+          <p class="audience-text" id="audienceText">Your live session will have <b>200</b> people that will join within <b>1</b> minutes. Increase the count and boost your fame!</p>
+          <div class="pack-grid" id="packGrid"></div>
+
+          <div class="slider-block">
+            <div class="sl-row"><label for="arriveRange">Viewer arrive time</label><span class="sl-val" id="arriveVal">1 min</span></div>
+            <input type="range" id="arriveRange" aria-label="Viewer arrive time" min="1" max="60" step="1" value="1">
+            <div class="slider-ends"><span>1 min</span><span>1 hr</span></div>
+          </div>
+
+          <div class="slider-block">
+            <div class="sl-row"><label for="joinRange">Set how many of your available viewers will join</label><span class="sl-val" id="joinVal">max</span></div>
+            <input type="range" id="joinRange" aria-label="How many available viewers will join" min="10" max="100" step="5" value="100">
+            <div class="slider-ends"><span>10%</span><span>max</span></div>
+          </div>
+          <div class="disclosure-box" role="note">
+            <b class="db-title">⚠️ Audience pack lene se pehle padh lo</b>
+            <ul>
+              <li>Audience pack se sirf <b>simulated (AI) viewers</b> badhenge — Instagram / YouTube ke real viewers ya followers nahi.</li>
+              <li>Coins sirf LiveFame app ke andar ke features ke liye hain. Inki koi cash value nahi hai — ye paisa mein badle ya withdraw nahi ho sakte.</li>
+              <li>Abhi <b>TEST MODE</b> hai — asli paisa nahi katega, ye Razorpay test payment hai.</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- SAVED -->
+        <div class="tab-panel" id="tab-saved">
+          <button class="save-btn" id="saveSetup">Save current setup</button>
+          <div id="savedList"></div>
+          <p class="saved-empty" id="savedEmpty">No saved setups yet.<br>Pick a tone, topic and audience, then save it here for one-tap lives.</p>
+        </div>
+
+        <div class="legal-links">
+          <button type="button" data-legal="terms">Terms &amp; Refund Policy</button>
+          <button type="button" data-legal="privacy">Privacy Policy</button>
+        </div>
+        <p class="legal-foot-note">LiveFame ek simulated-live entertainment app hai. Ye Instagram / Meta se affiliated nahi hai. TEST MODE — asli paisa nahi katega, ye Razorpay test payment hai.</p>
+
+        <div id="startBar">
+          <button id="invitePill">
+            <svg viewBox="0 0 24 24"><path d="M12 2l7 6-7 14L5 8z" fill="#ff2d55"/><path d="M5 8h14M12 2L8.5 8 12 22l3.5-14z" fill="none" stroke="#ffb3c2" stroke-width="1.1"/></svg>
+            <span id="inviteText">Invite friends, earn bonus viewers!</span>
+          </button>
+          <div class="start-wrap">
+            <button id="goLive" aria-label="Start live"></button>
+            <span>Start</span>
+          </div>
+          <div class="start-spacer"></div>
+        </div>
+      </section>
+
+      <!-- LIVE -->
+      <section class="screen" id="live">
+        <div id="stageBg">
+          <div class="beam l"></div><div class="beam r"></div>
+          <div id="stageAvatar">
+            <div class="ring"><div class="face" id="stageFace">Y</div></div>
+            <p id="stageName">@your_username is live</p>
+            <div class="eq" aria-hidden="true"><i></i><i style="animation-delay:.15s"></i><i style="animation-delay:.3s"></i><i style="animation-delay:.45s"></i><i style="animation-delay:.6s"></i><i style="animation-delay:.75s"></i><i style="animation-delay:.9s"></i></div>
+          </div>
+        </div>
+        <video id="cam" autoplay playsinline muted></video>
+        <div class="scrim-t"></div><div class="scrim-b"></div>
+
+        <div id="topBar">
+          <button id="hostBtn" aria-label="Live options">
+            <span class="avatar" id="hostAvatar" style="background:linear-gradient(145deg,#ff2d78,#a855f7)">Y</span>
+            <span id="hostName">your_username</span><svg class="verified" id="verifiedBadge" viewBox="0 0 24 24" aria-label="Verified"><path d="M12 1.8l2.5 2 3.2-.3 1 3 3 1.2-1.3 3 1.3 3-3 1.2-1 3-3.2-.3-2.5 2-2.5-2-3.2.3-1-3-3-1.2 1.3-3L1.3 7.7l3-1.2 1-3 3.2.3z" fill="#0095f6"/><path d="M8.6 12.4l2.3 2.3 4.6-4.9" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 9l7 7 7-7"/></svg>
+          </button>
+          <span class="top-spacer"></span>
+          <span class="live-badge">LIVE</span>
+          <button class="top-icon" id="menuBtn" aria-label="More options">
+            <svg viewBox="0 0 24 24" fill="#fff"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+          </button>
+          <button class="top-icon" id="endBtn" aria-label="End live">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+          </button>
+        </div>
+        <div id="metaRow">
+          <span class="meta-pill">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#fff"><path d="M12 5C5 5 1.7 12 1.7 12S5 19 12 19s10.3-7 10.3-7S19 5 12 5zm0 11a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm0-6.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>
+            <span id="viewerCount">0</span>
+          </span>
+          <span class="meta-pill" id="timer">00:00</span>
+          <span class="meta-pill" id="likesChip">♥ 0</span>
+          <button class="meta-pill" id="liveCoinPill" aria-label="Open Coin Shop"><span class="coin-ic sm">C</span><span id="liveCoinBalance">100</span></button>
+        </div>
+
+        <div id="rail">
+          <button class="rail-btn" id="mediaBtn" aria-label="Change background">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5-9 9"/></svg>
+          </button>
+          <button class="rail-btn" id="micBtn" aria-label="Talk to fans with your voice">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" color="#fff"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>
+          </button>
+          <button class="rail-btn" id="camBtn" aria-label="Turn camera off or on">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5l6-3.5v10l-6-3.5"/></svg>
+          </button>
+          <button class="rail-btn" id="flipBtn" aria-label="Flip camera">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7"/><path d="M18.5 2.8v3.9h-3.9M5.5 21.2v-3.9h3.9"/></svg>
+          </button>
+          <button class="rail-btn" id="fxBtn" aria-label="Effects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="8"/><path d="M8.2 15.2a3.6 3.6 0 0 0 5.6 0"/><circle cx="8.6" cy="11" r=".4" fill="#fff"/><circle cx="13.4" cy="11" r=".4" fill="#fff"/><path d="M19.5 2.5l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z" fill="#fff" stroke="none"/></svg>
+          </button>
+          <button class="rail-btn" id="linkBtn" aria-label="Share invite link with fans">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a5 5 0 0 0 7.1 0l2.4-2.4a5 5 0 0 0-7.1-7.1L11 5.9"/><path d="M14 10a5 5 0 0 0-7.1 0L4.5 12.4a5 5 0 0 0 7.1 7.1L13 18.1"/></svg>
+          </button>
+          <button class="rail-btn" id="giftBtn" aria-label="Trigger a fan gift">
+            <svg viewBox="0 0 24 24"><path d="M20 7h-1.2A3.5 3.5 0 0 0 12 3.6 3.5 3.5 0 0 0 5.2 7H4a1 1 0 0 0-1 1v3h18V8a1 1 0 0 0-1-1zM12 5a1.5 1.5 0 0 1 0 3h-.6A2.5 2.5 0 0 1 12 5zm-4.5 2A1.5 1.5 0 1 1 9 5.6 2.5 2.5 0 0 1 7.5 7zM4 13v7a1 1 0 0 0 1 1h6v-8zm9 8h6a1 1 0 0 0 1-1v-7h-7z"/></svg>
+          </button>
+          <button class="rail-btn" id="heartBtn" aria-label="Send hearts">
+            <svg viewBox="0 0 24 24"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          </button>
+        </div>
+        <div id="guestTile"><div class="avatar" id="guestAvatar">G</div><span id="guestName">guest</span><small>GUEST</small></div>
+
+        <div id="giftAlert"><div class="gt" id="giftTitle">NEW GIFT!</div><div class="gs" id="giftSub"></div><div class="gbar"><i id="giftBarFill"></i></div></div>
+        <div id="milestone"></div>
+        <div id="caption"><small>YOU SAID</small><span id="captionText"></span></div>
+
+        <div id="comments" aria-live="polite"></div>
+        <div id="hearts"></div>
+
+        <div id="instaToast"><span class="info">i</span><p>We're telling your followers that you've started a live video.</p></div>
+
+        <div id="bottomBar">
+          <div id="sayWrap">
+            <input id="say" placeholder="Comment" maxlength="120" autocomplete="off" aria-label="Comment">
+          </div>
+          <button class="bar-icon" id="guestBtn" aria-label="Add a guest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6.5" width="12.5" height="11" rx="2.5"/><path d="M14.5 10.8l7-3.3v9l-7-3.3"/><path d="M8.2 9.7v4.6M5.9 12h4.6"/></svg>
+          </button>
+          <button class="bar-icon" id="inviteBtn" aria-label="Invite people">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 20a6.2 6.2 0 0 1 12.4 0"/><path d="M18.5 5.5v6M15.5 8.5h6"/></svg>
+          </button>
+          <button class="bar-icon" id="questionBtn" aria-label="Fan questions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M9.8 9.3A2.3 2.3 0 1 1 12 11.6v1"/><circle cx="12" cy="15.6" r=".5" fill="#fff"/></svg>
+          </button>
+          <button class="bar-icon" id="planeBtn" aria-label="Send comment or share live">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2.5L11 13"/><path d="M21.5 2.5L14.8 21.5l-3.8-8.5-8.5-3.8z"/></svg>
+          </button>
+        </div>
+
+        <div id="giftSheet">
+          <h3>Fan gifts</h3>
+          <p>Tap one and a fan will send it to you live.</p>
+          <div class="gift-grid" id="giftGrid"></div>
+        </div>
+        <div class="sheet" id="fxSheet">
+          <h3>Effects</h3>
+          <p>Pick a filter for your live.</p>
+          <div class="fx-grid" id="fxGrid"></div>
+        </div>
+        <div class="sheet" id="menuSheet">
+          <h3 id="menuTitle">your_username</h3>
+          <p id="menuSub">Live options</p>
+          <button class="menu-item" id="menuGift">🎁 Send a fan gift</button>
+          <button class="menu-item" id="menuShop">🪙 Coin Shop <small id="menuShopBalance">100 coins</small></button>
+          <button class="menu-item" id="menuComments">💬 Comments <small id="menuCommentsState">On</small></button>
+          <button class="menu-item" id="menuSound">🔔 Fan sounds <small id="menuSoundState">On</small></button>
+          <button class="menu-item danger" id="menuEnd">End live video</button>
+        </div>
+      </section>
+
+      <!-- SUMMARY -->
+      <section class="screen" id="summary">
+        <div class="crown">👑</div>
+        <h2>Live ended</h2>
+        <p class="sub" id="sumSub">Your AI fans loved it.</p>
+        <p class="sub" style="margin-top:-14px;font-size:13px;letter-spacing:.04em">LIVEFAME · AI FANS</p>
+        <div class="sum-grid">
+          <div class="sum-card"><small>Peak viewers</small><b id="sumPeak">0</b></div>
+          <div class="sum-card"><small>Duration</small><b id="sumTime">0:00</b></div>
+          <div class="sum-card"><small>Likes</small><b id="sumLikes">0</b></div>
+          <div class="sum-card"><small>Comments</small><b id="sumComments">0</b></div>
+          <div class="sum-card"><small>Gifts received</small><b id="sumGifts">0</b></div>
+          <div class="sum-card"><small>Coins earned</small><b id="sumCoins">0</b></div>
+        </div>
+        <div id="fameBarWrap">
+          <div class="fl"><span id="fameLevel">Rising Star</span><span id="fameNext"></span></div>
+          <div id="fameBar"><i></i></div>
+        </div>
+        <p id="sumWallet"></p>
+        <button id="againBtn">Go LIVE again</button>
+        <button id="setupBtn">Change setup</button>
+      </section>
+
+      <!-- COIN SHOP -->
+      <div class="overlay" id="shopOverlay" role="dialog" aria-label="Coin Shop">
+        <div class="backdrop" data-close-shop></div>
+        <div class="shop-sheet">
+          <div class="shop-head">Coin Shop
+            <button class="shop-close" data-close-shop aria-label="Close Coin Shop">✕</button>
+          </div>
+          <div class="shop-body">
+            <div class="shop-balance">
+              <span class="coin-ic">C</span>
+              <span>Balance: <span id="shopBalance">100</span> coins</span>
+              <button class="history-btn" id="shopHistory">🧾 History</button>
+              <span class="demo-tag">Test Mode</span>
+            </div>
+            <button class="trial-banner" id="shopTrial">
+              <span class="coin-ic">C</span>
+              <span>Get coins with a free trial<small>Subscribe to unlock exclusive offers</small></span>
+              <span class="chev-r">›</span>
+            </button>
+            <div class="disclosure-box" role="note">
+              <b class="db-title">⚠️ Payment se pehle clear padh lo</b>
+              <ul>
+                <li>Coins <b>virtual hain</b> — sirf LiveFame app ke andar audience packs, gifts aur features ke liye.</li>
+                <li>Coins ki <b>koi cash value nahi</b> hai. Ye paisa mein badle, withdraw ya kisi aur ko transfer nahi ho sakte.</li>
+                <li>Audience pack se sirf <b>simulated AI viewers</b> badhenge — Instagram / YouTube ke real viewers ya followers nahi.</li>
+                <li>Ye <b>digital goods</b> hain. Coins credit ho jane ke baad aam taur par refund nahi milta. Failed payment ka paisa bank khud wapas karta hai.</li>
+                <li>Abhi <b>TEST MODE</b> hai — asli paisa nahi katega, ye Razorpay test payment hai.</li>
+              </ul>
+              <div class="db-links">
+                <button type="button" data-legal="terms">Terms &amp; Refund Policy</button>
+                <button type="button" data-legal="privacy">Privacy Policy</button>
+              </div>
+            </div>
+            <div class="coin-grid" id="coinGrid"></div>
+            <p class="shop-note">Pack tap karte hi payment checkout khulega — Razorpay screen par UPI, card, netbanking ya wallet choose karo. Payment success + verify hone ke baad hi coins tumhare balance mein credit honge. TEST MODE: asli paisa nahi katega.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEMO CONFIRM -->
+      <div class="overlay" id="confirmOverlay" role="dialog" aria-label="Confirm coin purchase" style="z-index:40">
+        <div class="backdrop" id="confirmBackdrop"></div>
+        <div class="confirm-card">
+          <span class="demo-tag">Coins se kharido</span>
+          <h3 id="confirmTitle" style="margin-top:12px">Buy coins</h3>
+          <p id="confirmText"></p>
+          <div class="price" id="confirmPrice"></div>
+          <p>Coins tumhare wallet se katega. Paisa wala payment nahi hai ye.</p>
+          <div class="confirm-actions">
+            <button id="confirmNo">Cancel</button>
+            <button id="confirmYes">Confirm</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRO -->
+      <div class="overlay" id="proOverlay" role="dialog" aria-label="Pro Access">
+        <button class="pro-close" id="proClose" aria-label="Close Pro">✕</button>
+        <div class="pro-inner">
+          <h2>Ready to Unlock<span class="pro-word">PRO</span></h2>
+          <div class="pro-watching">👥 20,000 <span>watching</span></div>
+          <p class="pro-sub">All fans and donations are AI-generated for entertainment only.</p>
+          <div class="pro-chat">
+            <div class="pc-head"><span>💬 Live Chat</span><span>● LIVE</span></div>
+            <div><b style="color:#2dd4bf">FanAlert:</b> This is who I came to see 👑</div>
+            <div><b style="color:#ff2d55">ObsessedFan:</b> I literally wait for their lives</div>
+            <div><b style="color:#f87171">ChatBlazer:</b> Why is this always so good??</div>
+            <div><b style="color:#4ade80">FanClub99:</b> Can't wait to see what they do today!</div>
+            <div><b style="color:#facc15">IDontMiss:</b> Would never skip one of their streams</div>
+            <div><b style="color:#fb923c">FamousSoon:</b> Everyone's talking about this stream</div>
+            <div><b style="color:#2dd4bf">Here4This:</b> This is what I wait for every day</div>
+            <div><b style="color:#e879f9">FanFromAfar:</b> I've been watching every stream quietly 👀</div>
+            <div><b style="color:#facc15">TalkToMe:</b> Hope they read my message this time</div>
+          </div>
+
+          <div class="pro-access">LiveFame Pro Access</div>
+          <div class="pro-benefit"><span class="pb-ic">⭐</span>Smarter AI Fans that can see you!</div>
+          <div class="pro-benefit"><span class="pb-ic"><span class="coin-ic sm">C</span></span>Receive 15 coins per day</div>
+          <div class="pro-benefit"><span class="pb-ic">✔️</span>Add the verification badge</div>
+          <div class="pro-benefit"><span class="pb-ic">🎁</span>Receive simulated live gifts with text-to-speech</div>
+
+          <button class="plan-card sel" data-plan="week">
+            <span class="radio"></span>
+            <span><b>₹ 999 / week</b><small>Free trial · 3 days</small></span>
+          </button>
+          <button class="plan-card" data-plan="year">
+            <span class="radio"></span>
+            <span><b>₹ 6,900 / year</b><small>Billed Annually</small></span>
+          </button>
+
+          <div class="disclosure-box" role="note">
+            <b class="db-title">⚠️ Payment se pehle clear padh lo</b>
+            <ul>
+              <li>Pro se sirf LiveFame ke <b>simulated AI fans</b> aur in-app features milenge — real viewers, followers ya paisa nahi.</li>
+              <li>Coins virtual hain, inki koi cash value nahi hai aur ye withdraw nahi ho sakte.</li>
+              <li>Ye digital subscription hai. Pro active / coins credit ho jane ke baad aam taur par refund nahi milta. Failed payment bank khud wapas karta hai.</li>
+              <li>Abhi <b>TEST MODE</b> hai — asli paisa nahi katega, ye Razorpay test payment hai.</li>
+            </ul>
+          </div>
+
+          <button id="tryFree">Try for free</button>
+          <p class="shop-note">Razorpay payment checkout khulega (UPI / card / netbanking / wallet). TEST MODE — asli paisa nahi katega, payment success + verify hone ke baad hi Pro active hoga.</p>
+          <div class="pro-links">
+            <button id="proRestore">Restore</button>
+            <button type="button" data-legal="terms">Terms &amp; Refund</button>
+            <button type="button" data-legal="privacy">Privacy Policy</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAYMENT CHECKOUT (Razorpay Standard Checkout, TEST MODE) -->
+      <div id="payOverlay" role="dialog" aria-label="Payment checkout">
+        <div class="pay-head">
+          <button class="pay-nav" id="payBack" aria-label="Back">‹</button>
+          <div class="merchant">LF</div>
+          <div class="mh"><b>LiveFame</b><small>Secure checkout · Razorpay TEST MODE</small></div>
+          <span class="amt" id="payHeadAmt">₹0</span>
+          <button class="pay-nav" id="payClose" aria-label="Close checkout">✕</button>
+        </div>
+        <div class="demo-banner">⚠️ TEST MODE — asli paisa nahi katega, ye Razorpay test payment hai.<br>UPI / card ki test details Razorpay ki secure screen par dalo.</div>
+
+        <!-- STEP 1: ORDER SUMMARY -->
+        <div class="pay-step" id="payStepSummary">
+          <h2>Order Summary</h2>
+          <div class="pay-card">
+            <div class="sum-item">
+              <span class="coin-ic" id="sumIcon">C</span>
+              <div class="si"><b id="sumTitle">Coin pack</b><small id="paySumSub"></small></div>
+              <span class="sp" id="sumPrice">₹0</span>
+            </div>
+            <div class="sum-rows">
+              <div class="sum-row"><span>Subtotal</span><span id="sumBase">₹0</span></div>
+              <div class="sum-row"><span>Taxes (GST 18% included)</span><span id="sumTax">₹0</span></div>
+              <div class="sum-row"><span>Convenience fee</span><span style="color:#166534;font-weight:800">FREE</span></div>
+              <div class="sum-row total"><span>Total payable</span><span id="sumTotal">₹0</span></div>
+            </div>
+            <div class="balance-after" id="sumBalanceAfter"></div>
+          </div>
+
+          <div class="disclosure-box" role="note">
+            <b class="db-title">⚠️ Payment se pehle clear padh lo — baad mein confusion na ho</b>
+            <ul>
+              <li>Ye <b>simulated live</b> hai. Viewers, comments aur gifts AI-generated hain, real log nahi. Sirf entertainment / practice ke liye hai.</li>
+              <li>Coins <b>virtual hain</b> — sirf LiveFame app ke andar ke features ke liye. Inki koi cash value nahi hai; ye paisa mein badle, withdraw ya transfer nahi ho sakte.</li>
+              <li>Audience pack / Pro se sirf <b>simulated AI viewers</b> badhenge — Instagram / YouTube ke real viewers, followers ya earnings nahi.</li>
+              <li>Ye <b>digital goods</b> hain. Coins credit / Pro active ho jane ke baad aam taur par refund nahi milta. Failed ya duplicate payment ka paisa bank / payment gateway source account mein wapas karta hai (aam taur par 5–7 working days).</li>
+              <li>Abhi <b>TEST MODE</b> hai — asli paisa nahi katega, ye Razorpay test payment hai.</li>
+            </ul>
+            <p>“Continue to Payment” dabane ka matlab hai: tumne ye padh liya hai aur tum isse agree karte ho.</p>
+            <div class="db-links">
+              <button type="button" data-legal="terms">Terms &amp; Refund Policy</button>
+              <button type="button" data-legal="privacy">Privacy Policy</button>
+            </div>
+          </div>
+
+          <button class="pay-primary" id="sumContinue">Continue to Payment →</button>
+          <p class="pay-secure">🔒 Payment success + verify hone ke baad hi coins / Pro tumhare account mein credit hoga.<br>Card / UPI details Razorpay ki secure screen par jati hain — hum save nahi karte.</p>
+        </div>
+
+        <!-- STEP 2: RAZORPAY CHECKOUT (UPI first, inside Razorpay modal) -->
+        <div class="pay-step" id="payStepMethods">
+          <div class="mini-summary"><span class="coin-ic sm">C</span><b id="miniTitle">Coin pack</b><span class="amt" id="miniAmt">₹0</span></div>
+          <h2>Payment method Razorpay screen par choose karo</h2>
+          <p class="pay-secure" style="text-align:left;margin:0 0 14px">Pay dabate hi Razorpay ki secure checkout screen khulegi. Wahan ye sab options milenge — <b>UPI sabse pehle</b>:</p>
+
+          <div class="rzp-row first">
+            <span class="mic">⚡</span>
+            <span class="mt"><b>UPI</b><small>UPI ID, Google Pay / PhonePe / Paytm apps, ya QR code</small></span>
+            <span class="rec-badge">Recommended</span>
+          </div>
+          <div class="rzp-row">
+            <span class="mic">💳</span>
+            <span class="mt"><b>Cards</b><small>Credit / Debit card · Visa, Mastercard, RuPay</small></span>
+          </div>
+          <div class="rzp-row">
+            <span class="mic">🏦</span>
+            <span class="mt"><b>Netbanking</b><small>SBI, HDFC, ICICI, Axis aur baki banks</small></span>
+          </div>
+          <div class="rzp-row">
+            <span class="mic">👛</span>
+            <span class="mt"><b>Wallets</b><small>Paytm, PhonePe, Amazon Pay aur zyada</small></span>
+          </div>
+
+          <div class="test-hint">🧪 <b>TEST MODE hai — asli paisa nahi katega.</b><br>
+          Test UPI ID: <b>success@razorpay</b> (success ke liye) · <b>failure@razorpay</b> (fail test ke liye)<br>
+          Test card: <b>4111 1111 1111 1111</b>, koi bhi future expiry aur CVV.</div>
+
+          <div class="pay-error" id="payError"></div>
+          <div class="pay-footer">
+            <div class="disclosure-box" role="note">
+              <b class="db-title">⚠️ Pay dabane se pehle confirm karo</b>
+              <ul>
+                <li>Coins / Pro sirf LiveFame ke <b>simulated AI live</b> ke liye hain — real viewers ya followers nahi milenge.</li>
+                <li>Coins ki koi cash value nahi hai, withdraw nahi honge. Credit ho jane ke baad aam taur par refund nahi milta.</li>
+                <li>Failed payment bank khud wapas karta hai. Abhi <b>TEST MODE</b> — asli paisa nahi katega, ye Razorpay test payment hai.</li>
+              </ul>
+              <p>Pay dabane ka matlab hai tumne ye padh liya aur agree karte ho.</p>
+            </div>
+            <button class="pay-primary" id="payNowBtn">Pay ₹0</button>
+            <p class="pay-secure">TEST MODE payment hai — asli paisa nahi katega. Payment success + verify hone ke baad hi coins / Pro account mein credit hoga.</p>
+          </div>
+        </div>
+
+        <!-- STEP 3: PROCESSING -->
+        <div class="pay-step center-step" id="payStepProcessing">
+          <div class="spinner"></div>
+          <h2 id="procTitle">Payment process ho raha hai…</h2>
+          <p class="csub" id="procSub"></p>
+          <div class="countdown" id="procCountdown" style="display:none">0:30</div>
+          <div class="proc-steps">
+            <div class="proc-step" id="procStep1"><span class="pdot">1</span><span id="procStep1Text">Order ban raha hai</span></div>
+            <div class="proc-step" id="procStep2"><span class="pdot">2</span><span id="procStep2Text">Approval ka wait ho raha hai</span></div>
+            <div class="proc-step" id="procStep3"><span class="pdot">3</span><span id="procStep3Text">Verify hone ke baad coins credit honge</span></div>
+          </div>
+          <div class="dont-back">⏳ Back mat dabao, page band mat karo —<br>payment confirm ho raha hai.</div>
+          <button class="cancel-pay" id="procCancel">Payment cancel karo</button>
+        </div>
+
+        <!-- STEP 4: SUCCESS -->
+        <div class="pay-step center-step" id="payStepSuccess">
+          <div class="tick-wrap" id="tickWrap">
+            <svg viewBox="0 0 100 100"><circle class="tick-circle" cx="50" cy="50" r="46"/><path class="tick-mark" d="M31 52l13 13 25-28"/></svg>
+          </div>
+          <h2>Payment Successful 🎉</h2>
+          <p class="csub" id="successSub"></p>
+          <div class="benefit-line" id="successBenefit"></div>
+          <div class="pay-card result-card">
+            <div class="sum-row"><span>Amount paid (TEST)</span><b id="successAmt"></b></div>
+            <div class="sum-row"><span>Payment method</span><b id="successMethod"></b></div>
+            <div class="sum-row"><span>Payment ID</span><b id="successPayId"></b></div>
+            <div class="sum-row"><span>Order ID</span><b id="successOrderId"></b></div>
+            <div class="sum-row total"><span>New coin balance</span><span id="successBalance"></span></div>
+          </div>
+          <button class="pay-primary" id="successDone">Done</button>
+          <button class="ghost-btn" id="successHistory">🧾 Transaction history dekho</button>
+        </div>
+
+        <!-- STEP 5: FAILURE -->
+        <div class="pay-step center-step" id="payStepFailure">
+          <div class="fail-circle">✕</div>
+          <h2 id="failTitle">Payment Failed</h2>
+          <p class="csub" id="failReason"></p>
+          <div class="pay-card result-card">
+            <div class="sum-row"><span>Amount</span><b id="failAmt"></b></div>
+            <div class="sum-row"><span>Payment ID</span><b id="failPayId"></b></div>
+            <div class="sum-row"><span>Coins credit hue?</span><b style="color:#b91c1c">Nahi — balance same hai</b></div>
+          </div>
+          <button class="pay-primary" id="failRetry">Dobara try karo</button>
+          <button class="ghost-btn" id="failCancel">Order cancel karo</button>
+        </div>
+      </div>
+
+      <!-- TRANSACTION HISTORY -->
+      <div id="historyOverlay" role="dialog" aria-label="Transaction history">
+        <div class="pay-head">
+          <div class="merchant">🧾</div>
+          <div class="mh"><b>Transaction History</b><small>Razorpay TEST purchases · is session ke</small></div>
+          <button class="pay-nav" id="historyClose" aria-label="Close history">✕</button>
+        </div>
+        <div class="demo-banner">⚠️ TEST MODE — ye saare Razorpay test transactions hain, asli paisa kabhi nahi kata.</div>
+        <div class="pay-step on">
+          <div id="txnList"></div>
+          <div class="history-empty" id="txnEmpty">Abhi koi transaction nahi hai.<br>Coin Shop se pack choose karke test payment karo,<br>phir yahan receipt dikhegi 🧾</div>
+        </div>
+      </div>
+
+      <!-- TERMS / REFUND / PRIVACY -->
+      <div id="legalOverlay" role="dialog" aria-label="Terms, Refund and Privacy Policy">
+        <div class="pay-head">
+          <div class="merchant">LF</div>
+          <div class="mh"><b>LiveFame</b><small>Terms · Refund · Privacy</small></div>
+          <button class="pay-nav" id="legalClose" aria-label="Close policy">✕</button>
+        </div>
+        <div class="legal-body">
+          <h2>Payment se pehle clear rules</h2>
+          <p class="legal-updated">Last updated: 26 December 2026 · TEST MODE</p>
+          <div class="legal-callout">⚠️ LiveFame ek <b>simulated live</b> entertainment / practice app hai. Viewers, comments, gifts aur audience AI-generated hain — real log nahi. Isse Instagram, YouTube ya kisi aur platform par real viewers, followers, fame ya earnings ki koi guarantee nahi hai.</div>
+          <p>Abhi app <b>TEST MODE</b> mein hai — Razorpay test payment chal raha hai, koi asli paisa nahi kata jata. Jab real payment chalu hoga, tab bhi neeche wale rules hi lagu honge. Payment karne ka matlab hai tumne ye rules padh liye hain aur tum inse agree karte ho.</p>
+
+          <h3 id="legal-terms">1. Terms of Use</h3>
+          <ul>
+            <li><b>Simulated experience:</b> LiveFame mein dikhne wale viewers, comments, gifts, likes aur audience counts simulation hain. Kuch bhi real audience ko broadcast nahi hota.</li>
+            <li><b>Entertainment / practice only:</b> App live-streaming ki practice aur fun ke liye hai. Ise real live, real followers badhane, ya paisa kamane ka tareeka samajhkar payment mat karo.</li>
+            <li><b>Virtual coins:</b> Coins sirf LiveFame app ke andar audience packs, gifts aur features unlock karne ke liye hain. Coins ki koi cash / real-money value nahi hai. Coins paisa mein badle, bank / UPI mein withdraw, beche ya kisi aur user ko transfer nahi ho sakte.</li>
+            <li><b>Audience packs &amp; Pro:</b> Inse sirf app ke andar simulated AI viewers aur features badhte hain. Instagram / YouTube ke real viewers, followers, watch-time ya monetisation par iska koi asar nahi hoga.</li>
+            <li><b>Digital goods:</b> Coins aur Pro digital goods / digital subscription hain, jo payment success ke baad app ke andar hi deliver hote hain. Koi physical product nahi bheja jata.</li>
+            <li><b>Age:</b> Payment sirf 18 saal ya usse bade user karein. Agar tum 18 se kam ho, to parent / guardian ki permission ke bina payment mat karo.</li>
+            <li><b>Sahi istemal:</b> App ka misuse, cheating, ya dusron ko ye jhooth bolna ki simulated viewers real hain — iski zimmedari user ki hogi. Aise misuse par features roke ja sakte hain.</li>
+            <li><b>No affiliation:</b> LiveFame Instagram, Meta, YouTube ya Google se affiliated, endorsed ya sponsored nahi hai. Unke naam sirf samjhane ke liye liye gaye hain.</li>
+          </ul>
+
+          <h3 id="legal-refund">2. Refund Policy</h3>
+          <ul>
+            <li><b>Coins credit ho jane ke baad:</b> Digital goods turant deliver ho jate hain, isliye credit hue coins / active hue Pro par aam taur par refund nahi milta — khaaskar agar coins ya features use ho chuke hon.</li>
+            <li><b>Failed payment:</b> Agar payment fail ho jaye lekin bank se paisa kat jaye, to wo paisa bank / payment gateway apne aap source account (UPI / card / bank) mein wapas karta hai. Aam taur par ismein <b>5–7 working days</b> lagte hain. Iske liye humein alag se payment bhejne ki zaroorat nahi hoti.</li>
+            <li><b>Duplicate payment:</b> Ek hi order ke liye galti se do baar paisa kat jaye, to duplicate amount verify karke source account mein wapas kiya jayega (aam taur par 5–7 working days).</li>
+            <li><b>Payment success, lekin coins nahi mile:</b> Payment ID ke saath support par contact karo. Verify hone par ya to coins credit kiye jayenge, ya paisa source account mein refund kiya jayega.</li>
+            <li><b>Refund ka tareeka:</b> Refund hamesha usi UPI / card / bank account mein jayega jisse payment hua tha. Cash ya kisi dusre account mein refund nahi hota.</li>
+            <li><b>Test mode:</b> Abhi koi asli paisa nahi katata, isliye test transactions par refund ka sawal hi nahi uthta.</li>
+          </ul>
+
+          <h3 id="legal-privacy">3. Privacy Policy</h3>
+          <ul>
+            <li><b>Camera / mic:</b> Camera aur mic sirf tumhare device par stage preview aur voice features ke liye use hote hain. Tumhari video kahin broadcast ya upload nahi hoti.</li>
+            <li><b>Payment details:</b> Card number, CVV aur UPI PIN hum kabhi nahi maangte aur save nahi karte. Payment Razorpay ke secure checkout par hota hai, aur card / UPI details Razorpay hi handle karta hai.</li>
+            <li><b>App data:</b> Handle, naam, coin balance aur test transaction history abhi sirf is session / device par rehti hai. Page band / refresh karne par balance reset ho sakta hai.</li>
+            <li><b>Data bechna:</b> Hum tumhara personal data bechte nahi hain.</li>
+            <li><b>Tumhara control:</b> Camera / mic ki permission tum browser / phone settings se kabhi bhi band kar sakte ho.</li>
+          </ul>
+
+          <h3 id="legal-contact">4. Contact</h3>
+          <p>Payment, refund ya coins se judi problem ho to Payment ID ke saath yahan likho:</p>
+          <p><b>support@livefame.example</b> <span style="color:#68758c">(placeholder email hai — real launch se pehle yahan apna asli support email dala jayega)</span></p>
+          <p>LiveFame Instagram / Meta se affiliated nahi hai.</p>
+        </div>
+      </div>
+
+      <div id="toast"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id)};
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function rand(min,max){return min+Math.random()*(max-min)}
+function fmt(n){
+  if(n>=1e6)return (n/1e6).toFixed(n>=1e7?0:1).replace(/\.0$/,"")+"M";
+  if(n>=1e3)return (n/1e3).toFixed(n>=1e5?0:1).replace(/\.0$/,"")+"k";
+  return String(Math.floor(n));
+}
+function fmtFull(n){return Math.floor(n).toLocaleString("en-IN")}
+
+/* ---------------- data ---------------- */
+var TOPICS=["Just Chatting","Comedy","Gaming","Singing","Storytime","Roast Battle"];
+var TONES=[
+  {n:"Hater",e:"😡",d:"Receive mean or rude comments"},
+  {n:"Hype",e:"🏎️💰",d:'Fans will hype you up. "I love your Lambo!"'},
+  {n:"Happy",e:"🙂",d:"Loyal fans will be happy to see you"},
+  {n:"Flirty",e:"😉",d:"Fans will flirt with you. They might fight over you"},
+  {n:"Funny",e:"😂",d:"Audience will make jokes"},
+  {n:"Curious",e:"❓",d:"Have a q/a with your audience! They will ask you questions"}
+];
+var PACKS=[
+  {v:200,c:0,label:"200"},
+  {v:5000,c:15,label:"5,000"},
+  {v:20000,c:50,label:"20,000"},
+  {v:45000,c:100,label:"45,000"},
+  {v:75000,c:150,label:"75,000"},
+  {v:150000,c:250,label:"1,50,000"},
+  {v:400000,c:500,label:"4,00,000"},
+  {v:2000000,c:1000,label:"20,00,000",wide:true,tag:"2M Legend"}
+];
+var COIN_PACKS=[
+  {id:"coins_20",c:20,p:50},{id:"coins_65",c:65,p:140},{id:"coins_130",c:130,p:240},
+  {id:"coins_199",c:199,p:330},{id:"coins_330",c:330,p:470},{id:"coins_400",c:400,p:540},
+  {id:"coins_525",c:525,p:630},{id:"coins_660",c:660,p:700},{id:"coins_1120",c:1120,p:750},
+  {id:"coins_1321",c:1321,p:800}
+];
+var GIFTS=[
+  {e:"🌹",n:"Rose",c:1},{e:"🍦",n:"Ice Cream",c:5},{e:"🎧",n:"Headphones",c:25},
+  {e:"🚗",n:"Sports Car",c:500},{e:"🦁",n:"Lion",c:1000},{e:"🚀",n:"Rocket",c:2000},
+  {e:"👑",n:"Crown",c:5000},{e:"🏰",n:"Castle",c:10000}
+];
+var NAMES=["aarav.exe","priyaaa","rohit_07","sneha.diaries","kabir_says","ananya_x","vikram.vlogs","isha.moon",
+"dev_rajput","meera.k","arjunplays","tanya.talks","rahul_bhai","riya.s","karan.king","riya_queen","aditya_09",
+"simran.s","yashraj","diya.shine","manav_m","ritika.r","shubham_ji","kavya.k","nikhil.n","farhan_fx","zoya.z",
+"harsh.h","tanvi.t","omkar.o","gargi.g","parth.p","sana.says","veer.v","anika.a","jatin.j","mahi.m",
+"Luna","Kai","Yuna","Ben","Sarah","Leo","Mia","Noah","Ava","Eli","Zoe","Max","Ivy","Sam","Ruby","Finn"];
+var GRADS=[["#ff2d78","#a855f7"],["#0ea5e9","#22c55e"],["#f59e0b","#ef4444"],["#8b5cf6","#ec4899"],
+["#14b8a6","#0ea5e9"],["#f43f5e","#f59e0b"],["#6366f1","#a855f7"],["#22c55e","#84cc16"]];
+
+var GENERIC=[
+  "bhai live aa gaya finally 🔥","hello from Assam!","first time here, vibe is elite",
+  "ye live toh viral hona chahiye","W stream W host","bhai camera quality OP hai",
+  "kaun kaun raat bhar jaga hai? 🙋","notification on kar liya hai ab se",
+  "this is blowing up omg","literally glowing today ✨","host energy is unmatched",
+  "chat itni fast hai padh hi nahi pa raha 😭","kya scene hai aaj ka?",
+  "bro is a natural on camera","subscribed. no questions asked.",
+  "ye wala live save karna padega","aaj toh full mahaul hai","views dekh ke shock ho gaya",
+  "kaun si city se dekh rahe ho sab?","Delhi se hazir 🙌","Mumbai watching!",
+  "Guwahti gang where you at","bhai smile kar do ek baar 😍","legendary stream incoming",
+  "i came from the recommendation, staying forever","algorithm finally did something right",
+  "host bhai aaj full form mein hai","chat spam hearts ❤️❤️❤️","ye energy kahan se laate ho?",
+  "best live on my feed today, easily","koi mod hai kya yahan?","pin kar do ye comment please",
+  "aaj ka din ban gaya ye live dekh ke","bro deserves millions fr","sach mein 2 million hone wale hain kya? 😱",
+  "screen record kar raha hoon, clip viral hogi","host ki awaaz mein jaadu hai",
+  "chalo sab follow kar lo, baad mein regret hoga","ye live history banegi, screenshot le lo"
+];
+var TOPIC_LINES={
+  "Just Chatting":["bhai aaj ka din kaisa gaya?","chai pee li kya? ☕","kal ka plan kya hai batao","koi secret batao aaj","tumhari life mein sabse funny incident?","Q&A kar lo please bhai","aaj mood kaisa hai host ka?","ek advice do life ke liye"],
+  "Comedy":["😂😂😂 pet dukh gaya has has ke","bhai standup kab kar rahe ho?","ye joke toh clip hoga pakka","hasna band nahi ho raha","comedy king 👑","ek aur joke please please","bhai tum toh meme material ho","timing OP hai tumhari"],
+  "Gaming":["bhai game start karo jaldi 🎮","headshot dikhao ek","rank push kab hoga?","ye wala match toh jeetna hi hai","pro player vibes","squad bana lo chat ke saath","lag ho raha hai kya?","clutch kar do bhai please"],
+  "Singing":["awaaz kitni sweet hai 🎤","ek purana gaana gaa do please","request: koi romantic song","sur ekdum perfect hai","goosebumps aa gaye sach mein","encore encore!","bhai singer banna chahiye tha","ye wala gaana dil ko chhu gaya"],
+  "Storytime":["phir kya hua? jaldi batao 😱","story mein twist kab aayega","main toh fully invested hoon","bhai suspense mat badhao","ye sach mein hua tha kya?","part 2 kab aayega is story ka","chat chup ho jao, story chal rahi hai","kya kahani hai yaar"],
+  "Roast Battle":["💀💀💀 khatam kar diya bhai ne","ye roast toh savage tha","bhai ruk jao, bechara ro dega 😂","no mercy mode on hai aaj","ek roast mere liye bhi please","chat is dead 💀","ye line toh history mein jayegi","bhai ka comeback game OP"]
+};
+var TONE_LINES={
+  "Hater":["bhai ye kya bakwaas hai 💀","camera angle theek karo pehle","itne views? bots hain kya 😂","host ko lagta hai wo celebrity hai","ek din mein fame chahiye isko","chat zyada sweet mat bano","ye live dekh ke neend aa gayi 🥱","bhai pehle practice karke aao","ye wala content toh flop hai pakka","koi isko batao live band kar de","overacting ki dukaan hai ye","views kharide hain kya bhai? 😏"],
+  "Hype":["LETS GOOOOO 🔥🔥🔥","ENERGY ENERGY ENERGY","chat make some noiseee","ye live aag laga dega","full power bhai full power","hype train rukna nahi chahiye 🚂","I love your Lambo bhai! 🏎️","king is live, sab khade ho jao 👑","views rocket ban gaye 🚀","ye energy kahin aur nahi milti","boss level stream chal raha hai","chat spam W W W"],
+  "Happy":["tum bahut ache ho bhai 🥺","hamesha khush raho host","ye live sukoon deta hai","proud of you, sach mein","dil se support hai hamesha ❤️","tumhari smile best hai","aaj ka din ban gaya ye dekh ke","loyal fan hoon pehle din se","tum aise hi aage badho, hum saath hain","ye wali khushi asli hai 😊","host ji, aap bahut sweet ho","har live mein aata hoon, kabhi miss nahi"],
+  "Flirty":["bhai itne handsome kyun ho 😉","ye smile toh dil le gayi 😍","host sirf mera hai, chat door raho","aankhein kitni pyari hain tumhari","ek smile meri taraf bhi please 🥺","ye look toh killer hai sach mein","chat mein sab tum par fida hain","tum live aate ho toh dil tez dhadakta hai","meri taraf dekho na ek baar 🙈","koi aur host ko propose na kare, pehle main","ye wali ada toh jaan le legi","crush ban gaye ho tum sabke"],
+  "Funny":["bhai ye kya tha 😂😂","main hass hass ke gir gaya","chat ka haal dekho 💀","ye clip meme banegi pakka","pet mein dard ho gaya hasne se","bhai tum normal nahi ho 😂","host ka face dekh ke hasi aa gayi","ye joke toh textbook mein hona chahiye","mera khana atak gaya haste haste","chat dead hai bhai 💀💀","timing dekho is bande ki","ye wala moment screenshot kar liya"],
+  "Curious":["bhai tumne live start kab kiya tha pehli baar?","tumhara favourite gaana kaun sa hai?","ek din mein kitni der live karte ho?","Assam se ho kya bhai?","camera kaun sa use karte ho?","2 million kab honge, kya lagta hai?","tumhari sabse badi khushi kya hai?","chat ke liye ek advice do please","kal bhi live aaoge kya isi time?","tumhara dream kya hai sach mein?","ye wala setup kitne ka hai bhai?","subah uth ke pehle kya karte ho?"]
+};
+var JOIN_LINES=["joined","joined the live","is here 👋","just joined","entered the chat"];
+var REACTIONS=["😂😂😂","🔥🔥🔥","❤️❤️❤️","💀💀","👏👏👏","😍😍","🙌🙌","✨✨✨"];
+var MILESTONES=[100,500,1000,5000,10000,50000,100000,500000,1000000,1500000,2000000];
+
+/* ---------------- state ---------------- */
+var state={
+  handle:"your_username",displayName:"Your Name",topic:"Just Chatting",tone:"Hype",goal:200,
+  wallet:100,ownedPacks:{200:true},selectedPack:200,arriveMin:1,joinPct:100,
+  bonusViewers:0,inviteClaimed:false,pro:false,proPlan:"week",savedSetups:[],
+  useCam:true,sound:true,facing:"user",camOff:false,guestOn:false,commentsOn:true,themeIdx:0,
+  live:false,viewers:0,peak:0,likes:0,comments:0,gifts:0,coins:0,
+  startedAt:0,stream:null,micOn:false,recog:null,
+  fanCoins:{},milestoneIdx:0,timers:[]
+};
+function later(fn,ms){var t=setTimeout(fn,ms);state.timers.push(t);return t}
+function every(fn,ms){var t=setInterval(fn,ms);state.timers.push(t);return t}
+function clearTimers(){state.timers.forEach(function(t){clearTimeout(t);clearInterval(t)});state.timers=[]}
+
+/* ---------------- setup UI ---------------- */
+function chipRow(el,items,initial,onPick){
+  items.forEach(function(item){
+    var b=document.createElement("button");b.className="chip"+(item===initial?" sel":"");b.textContent=item;
+    b.onclick=function(){
+      el.querySelectorAll(".chip").forEach(function(c){c.classList.remove("sel")});
+      b.classList.add("sel");onPick(item);
+    };
+    el.appendChild(b);
+  });
+}
+chipRow($("topicChips"),TOPICS,state.topic,function(v){state.topic=v});
+function bindToggle(btn,sw,key){
+  $(btn).onclick=function(){
+    state[key]=!state[key];
+    $(sw).classList.toggle("on",state[key]);
+    $(btn).setAttribute("aria-pressed",state[key]);
+  };
+}
+bindToggle("camToggle","camSwitch","useCam");
+bindToggle("soundToggle","soundSwitch","sound");
+
+/* ---------------- tabs ---------------- */
+document.querySelectorAll(".tabs button").forEach(function(btn){
+  btn.onclick=function(){
+    document.querySelectorAll(".tabs button").forEach(function(b){b.classList.remove("sel")});
+    btn.classList.add("sel");
+    ["basic","audience","saved"].forEach(function(t){
+      $("tab-"+t).classList.toggle("on",t===btn.getAttribute("data-tab"));
+    });
+    $("setup").scrollTop=0;
+  };
+});
+function showTab(name){
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    if(b.getAttribute("data-tab")===name)b.click();
+  });
+}
+
+/* ---------------- streak + profile ---------------- */
+(function(){
+  var days=["Su","Mo","Tu","We","Th","Fr","Sa"],today=new Date().getDay();
+  $("streakDots").innerHTML=days.map(function(d,i){
+    return '<div class="streak-day'+(i===today?" today":"")+'"><span class="dot">✓</span><span>'+d+"</span></div>";
+  }).join("");
+})();
+function syncProfileAvatar(){
+  var h=$("handle").value.trim().replace(/^@/,"")||$("displayName").value.trim()||"your_username";
+  $("profileAvatar").textContent=h.charAt(0).toUpperCase();
+}
+$("handle").addEventListener("input",syncProfileAvatar);
+$("displayName").addEventListener("input",syncProfileAvatar);
+$("editProfile").onclick=function(){$("handle").focus();$("handle").select()};
+
+/* ---------------- wallet + coin shop ---------------- */
+function updateWallet(){
+  var w=fmtFull(state.wallet);
+  $("coinBalance").textContent=w;
+  $("shopBalance").textContent=w;
+  $("liveCoinBalance").textContent=w;
+  $("menuShopBalance").textContent=w+" coins";
+}
+function openShop(){$("shopOverlay").classList.add("open");updateWallet()}
+function closeShop(){$("shopOverlay").classList.remove("open")}
+$("coinPill").onclick=openShop;
+$("liveCoinPill").onclick=openShop;
+document.querySelectorAll("[data-close-shop]").forEach(function(el){el.onclick=closeShop});
+$("trialBanner").onclick=function(){$("proOverlay").classList.add("open")};
+$("shopTrial").onclick=function(){closeShop();$("proOverlay").classList.add("open")};
+
+/* demo confirm modal */
+var pendingConfirm=null;
+function demoConfirm(title,text,price,onYes){
+  $("confirmTitle").textContent=title;
+  $("confirmText").textContent=text;
+  $("confirmPrice").textContent=price;
+  pendingConfirm=onYes;
+  $("confirmOverlay").classList.add("open");
+}
+function closeConfirm(){$("confirmOverlay").classList.remove("open");pendingConfirm=null}
+$("confirmNo").onclick=closeConfirm;
+$("confirmBackdrop").onclick=closeConfirm;
+$("confirmYes").onclick=function(){
+  var fn=pendingConfirm;closeConfirm();
+  if(fn)fn();
+};
+
+COIN_PACKS.forEach(function(pack){
+  var b=document.createElement("button");b.className="coin-card";
+  b.innerHTML='<div class="cc"><span class="coin-ic sm">C</span>'+fmtFull(pack.c)+
+    '</div><div class="cp">₹ '+fmtFull(pack.p)+"</div>";
+  b.onclick=function(){
+    startPayment({
+      type:"coins",packId:pack.id,coins:pack.c,amount:pack.p,
+      title:fmtFull(pack.c)+" Coins",
+      sub:"Coin pack · payment success ke baad balance mein credit honge"
+    });
+  };
+  $("coinGrid").appendChild(b);
+});
+
+/* ---------------- tones ---------------- */
+function renderTones(){
+  $("toneGrid").innerHTML="";
+  TONES.forEach(function(t){
+    var b=document.createElement("button");
+    b.className="tone-card"+(t.n===state.tone?" sel":"");
+    b.setAttribute("aria-pressed",t.n===state.tone);
+    b.innerHTML='<div class="te">'+t.e+"</div><b>"+t.n+"</b><small>"+escapeHtml(t.d)+"</small>";
+    b.onclick=function(){
+      state.tone=t.n;renderTones();pop(700,.1);
+      toast("Audience tone: "+t.n+" "+t.e);
+    };
+    $("toneGrid").appendChild(b);
+  });
+}
+renderTones();
+
+/* ---------------- audience packs ---------------- */
+function effectiveViewers(){
+  return Math.max(10,Math.round(state.selectedPack*state.joinPct/100))+state.bonusViewers;
+}
+function syncAudienceText(){
+  var v=effectiveViewers();
+  $("streakViewers").textContent=fmtFull(v);
+  $("audienceText").innerHTML="Your live session will have <b>"+fmtFull(v)+
+    "</b> people that will join within <b>"+state.arriveMin+"</b> minutes. Increase the count and boost your fame!";
+}
+function renderPacks(){
+  $("packGrid").innerHTML="";
+  PACKS.forEach(function(pack){
+    var owned=!!state.ownedPacks[pack.v];
+    var b=document.createElement("button");
+    b.className="pack-card"+(pack.wide?" wide":"")+(pack.v===state.selectedPack?" sel":"");
+    b.setAttribute("aria-pressed",pack.v===state.selectedPack);
+    var cost=owned
+      ? (pack.c===0?"Free":"Owned")
+      : '<span class="coin-ic sm">C</span>'+fmtFull(pack.c);
+    b.innerHTML=(owned&&pack.c>0?'<span class="owned-tag">Owned</span>':"")+
+      '<div class="pv">'+pack.label+"<br>Viewers"+(pack.tag?" · "+pack.tag:"")+"</div>"+
+      '<div class="pc">'+cost+"</div>";
+    b.onclick=function(){tapPack(pack)};
+    $("packGrid").appendChild(b);
+  });
+  syncAudienceText();
+}
+function selectPack(pack){
+  state.selectedPack=pack.v;renderPacks();
+}
+function tapPack(pack){
+  if(state.ownedPacks[pack.v]){
+    selectPack(pack);pop(700,.1);
+    toast(fmtFull(pack.v)+" viewers selected 👥");
+    return;
+  }
+  if(state.wallet<pack.c){
+    toast("Coins kam hain bro — "+fmtFull(pack.c-state.wallet)+" aur chahiye. Coin Shop khul raha hai 🪙");
+    openShop();
+    return;
+  }
+  demoConfirm("Buy "+fmtFull(pack.v)+" viewers",
+    "Audience pack for your live session. "+fmtFull(pack.c)+" coins will be spent from your wallet (balance "+fmtFull(state.wallet)+").",
+    fmtFull(pack.c)+" coins",
+    function(){
+      state.wallet-=pack.c;
+      state.ownedPacks[pack.v]=true;
+      updateWallet();selectPack(pack);chime();
+      toast(fmtFull(pack.v)+" viewers pack unlocked 🎉 Balance: "+fmtFull(state.wallet)+" coins");
+    });
+}
+renderPacks();
+$("arriveRange").addEventListener("input",function(){
+  state.arriveMin=parseInt(this.value,10);
+  $("arriveVal").textContent=state.arriveMin>=60?"1 hr":state.arriveMin+" min";
+  syncAudienceText();
+});
+$("joinRange").addEventListener("input",function(){
+  state.joinPct=parseInt(this.value,10);
+  $("joinVal").textContent=state.joinPct>=100?"max":state.joinPct+"%";
+  syncAudienceText();
+});
+
+/* ---------------- invite bonus ---------------- */
+$("invitePill").onclick=function(){
+  if(state.inviteClaimed){toast("Bonus viewers already added for your next live 🎉");return}
+  state.inviteClaimed=true;state.bonusViewers=1000;
+  $("invitePill").classList.add("claimed");
+  $("inviteText").textContent="+1,000 bonus viewers added!";
+  syncAudienceText();chime();
+  toast("Invite sent — +1,000 bonus viewers for your next live 🚀");
+};
+
+/* ---------------- saved setups ---------------- */
+function renderSaved(){
+  var list=$("savedList");
+  $("savedEmpty").style.display=state.savedSetups.length?"none":"block";
+  list.innerHTML="";
+  state.savedSetups.forEach(function(sv,idx){
+    var card=document.createElement("div");card.className="saved-card";
+    var main=document.createElement("button");main.className="sc-main";
+    main.style.textAlign="left";
+    main.innerHTML="<b>@"+escapeHtml(sv.handle)+" · "+escapeHtml(sv.topic)+"</b><small>"+
+      escapeHtml(sv.tone)+" tone · "+fmtFull(sv.pack)+" viewers · arrive "+sv.arriveMin+" min · join "+sv.joinPct+"%</small>";
+    main.onclick=function(){applySaved(sv)};
+    var del=document.createElement("button");del.className="saved-del";del.textContent="Delete";
+    del.onclick=function(){
+      state.savedSetups.splice(idx,1);renderSaved();toast("Saved setup deleted");
+    };
+    card.appendChild(main);card.appendChild(del);list.appendChild(card);
+  });
+}
+function applySaved(sv){
+  $("handle").value=sv.handle;$("displayName").value=sv.displayName;
+  state.topic=sv.topic;state.tone=sv.tone;
+  state.arriveMin=sv.arriveMin;state.joinPct=sv.joinPct;
+  $("arriveRange").value=sv.arriveMin;$("joinRange").value=sv.joinPct;
+  $("arriveVal").textContent=sv.arriveMin>=60?"1 hr":sv.arriveMin+" min";
+  $("joinVal").textContent=sv.joinPct>=100?"max":sv.joinPct+"%";
+  $("topicChips").querySelectorAll(".chip").forEach(function(c){
+    c.classList.toggle("sel",c.textContent===sv.topic);
+  });
+  if(state.ownedPacks[sv.pack])state.selectedPack=sv.pack;
+  syncProfileAvatar();renderTones();renderPacks();
+  showTab("basic");
+  toast("Setup loaded — Start dabao 🔴");
+}
+$("saveSetup").onclick=function(){
+  state.savedSetups.unshift({
+    handle:$("handle").value.trim().replace(/^@/,"")||"your_username",
+    displayName:$("displayName").value.trim()||"Your Name",
+    topic:state.topic,tone:state.tone,pack:state.selectedPack,
+    arriveMin:state.arriveMin,joinPct:state.joinPct
+  });
+  renderSaved();pop(880,.15);
+  toast("Setup saved ⭐");
+};
+renderSaved();
+
+/* ---------------- pro ---------------- */
+$("proBtn").onclick=function(){$("proOverlay").classList.add("open")};
+$("proClose").onclick=function(){$("proOverlay").classList.remove("open")};
+document.querySelectorAll(".plan-card").forEach(function(card){
+  card.onclick=function(){
+    document.querySelectorAll(".plan-card").forEach(function(c){c.classList.remove("sel")});
+    card.classList.add("sel");
+    state.proPlan=card.getAttribute("data-plan");
+  };
+});
+$("tryFree").onclick=function(){
+  if(state.pro){
+    state.wallet+=15;updateWallet();animateCoinCredit(15);chime();
+    toast("+15 daily Pro coins claimed 🪙 Balance: "+fmtFull(state.wallet));
+    return;
+  }
+  var yearly=state.proPlan==="year";
+  startPayment({
+    type:"pro",packId:yearly?"pro_year":"pro_week",coins:100,amount:yearly?6900:999,plan:state.proPlan,
+    title:yearly?"PRO — Yearly Plan":"PRO — Weekly Plan",
+    sub:yearly?"₹6,900 / year · billed annually":"3 din free trial, phir ₹999 / week"
+  });
+};
+$("proRestore").onclick=function(){
+  toast(state.pro?"Pro already active hai 👑":"No previous Pro purchase found");
+};
+/* terms / refund / privacy overlay */
+function openLegal(section){
+  var ov=$("legalOverlay");
+  ov.classList.add("open");
+  var target=$("legal-"+(section||"terms"));
+  ov.scrollTop=0;
+  if(target&&section!=="terms"){
+    setTimeout(function(){
+      ov.scrollTop=Math.max(0,target.offsetTop-76);
+    },30);
+  }
+}
+document.querySelectorAll("[data-legal]").forEach(function(b){
+  b.onclick=function(){openLegal(b.getAttribute("data-legal"))};
+});
+$("legalClose").onclick=function(){$("legalOverlay").classList.remove("open")};
+updateWallet();
+
+
+/* ---------------- payment checkout (Razorpay Standard Checkout, TEST MODE) ----------------
+   Flow: coin/Pro tap -> order summary -> Pay -> POST /api/create-order {packId}
+   -> Razorpay modal (UPI first, then cards/netbanking/wallets)
+   -> POST /api/verify-payment -> coins/Pro credit ONLY if {verified:true}.
+   Card/UPI details are entered on Razorpay's screen only; we never see them. */
+var API_BASE="https://livefame-server.onrender.com";
+state.transactions=[];
+var payOrder=null;          /* {type,packId,coins,amount,title,sub,plan} */
+var payStep="summary";
+var payAttempt=null;        /* {payId,orderId,methodLabel} */
+var payBusy=false;          /* an attempt is in flight (create / modal / verify) */
+var paySeq=0;               /* token so stale async replies can't credit twice */
+var payAbort=null;          /* AbortController for create-order (cancel button) */
+var payPhase="";            /* creating | modal | verifying */
+var lastCredited=0;
+var lastVerify=null;        /* {payload,orderCoins} so a verify retry never re-pays */
+var failMode="pay";         /* pay | verify — what the retry button does */
+
+function inr(n){return "₹"+fmtFull(n)}
+function animateCoinCredit(n){
+  var pill=$("coinPill");
+  pill.classList.remove("credited");void pill.offsetWidth;pill.classList.add("credited");
+  var plus=document.createElement("span");plus.className="coin-plus";
+  plus.textContent="+"+fmtFull(n)+" coins";
+  pill.appendChild(plus);
+  setTimeout(function(){plus.remove();pill.classList.remove("credited")},1800);
+}
+function showPayStep(step){
+  payStep=step;
+  ["Summary","Methods","Processing","Success","Failure"].forEach(function(s){
+    $("payStep"+s).classList.toggle("on",s.toLowerCase()===step);
+  });
+  $("payOverlay").scrollTop=0;
+  var locked=step==="processing";
+  $("payBack").style.visibility=locked?"hidden":"visible";
+  $("payClose").style.visibility=locked?"hidden":"visible";
+}
+function setPayError(msg){
+  var e=$("payError");e.textContent=msg||"";e.classList.toggle("show",!!msg);
+}
+function setProc(title,sub,step1,step2,step3,active){
+  $("procTitle").textContent=title;
+  $("procSub").textContent=sub;
+  $("procStep1Text").textContent=step1;
+  $("procStep2Text").textContent=step2;
+  $("procStep3Text").textContent=step3;
+  $("procCountdown").style.display="none";
+  ["procStep1","procStep2","procStep3"].forEach(function(id,i){
+    var el=$(id);
+    el.className="proc-step"+(i<active?" done":i===active?" doing":"");
+    el.querySelector(".pdot").textContent=i<active?"✓":String(i+1);
+  });
+  /* Cancel is only safe before the Razorpay modal opens. */
+  $("procCancel").style.display=payPhase==="creating"?"":"none";
+  showPayStep("processing");
+}
+function startPayment(order){
+  payOrder=order;payAttempt=null;lastVerify=null;failMode="pay";
+  setPayError("");
+  var base=Math.round(order.amount/1.18),tax=order.amount-base;
+  $("payHeadAmt").textContent=inr(order.amount);
+  $("sumIcon").textContent=order.type==="pro"?"◆":"C";
+  $("sumTitle").textContent=order.title;
+  $("paySumSub").textContent=order.sub;
+  $("sumPrice").textContent=inr(order.amount);
+  $("sumBase").textContent=inr(base);
+  $("sumTax").textContent=inr(tax);
+  $("sumTotal").textContent=inr(order.amount);
+  $("sumBalanceAfter").textContent=order.type==="pro"
+    ? "Payment success + verify hone ke baad: PRO active + 100 trial coins credit honge (balance "+fmtFull(state.wallet)+" → "+fmtFull(state.wallet+100)+")"
+    : "Payment success + verify hone ke baad: +"+fmtFull(order.coins)+" coins credit honge (balance "+fmtFull(state.wallet)+" → "+fmtFull(state.wallet+order.coins)+")";
+  $("miniTitle").textContent=order.title;
+  $("miniAmt").textContent=inr(order.amount);
+  $("payNowBtn").textContent="Pay "+inr(order.amount);
+  $("payNowBtn").disabled=false;
+  $("payOverlay").classList.add("open");
+  showPayStep("summary");
+}
+function closePayment(){
+  paySeq++;payBusy=false;payPhase="";
+  if(payAbort){try{payAbort.abort()}catch(e){}payAbort=null}
+  setPayError("");
+  $("payOverlay").classList.remove("open");
+  payOrder=null;payAttempt=null;lastVerify=null;
+}
+$("sumContinue").onclick=function(){showPayStep("methods");pop(700,.1)};
+$("payBack").onclick=function(){
+  if(payBusy)return;
+  if(payStep==="methods"){showPayStep("summary");return}
+  if(payStep==="success"||payStep==="failure"){closePayment();return}
+  closePayment();toast("Payment cancel kar diya — koi paisa nahi kata, coins bhi credit nahi hue");
+};
+$("payClose").onclick=function(){
+  if(payBusy)return;
+  if(payStep==="success"||payStep==="failure"){closePayment();return}
+  closePayment();toast("Checkout band kar diya — koi payment nahi hua");
+};
+
+/* fetch with a long timeout: Render free tier cold-starts can take ~60s */
+function fetchJson(url,body,timeoutMs,signal){
+  var ctrl=null,timer=null;
+  if(window.AbortController&&!signal){
+    ctrl=new AbortController();signal=ctrl.signal;
+    timer=setTimeout(function(){ctrl.abort()},timeoutMs);
+  }
+  return fetch(url,{
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body),
+    signal:signal
+  }).then(function(res){
+    if(timer)clearTimeout(timer);
+    return res.json().catch(function(){return {}}).then(function(data){
+      return {ok:res.ok,status:res.status,data:data};
+    });
+  },function(err){
+    if(timer)clearTimeout(timer);
+    throw err;
+  });
+}
+
+function recordTxn(status){
+  if(!payOrder)return;
+  state.transactions.unshift({
+    when:new Date(),title:payOrder.title,amount:payOrder.amount,
+    coins:payOrder.coins,type:payOrder.type,status:status,
+    payId:(payAttempt&&payAttempt.payId)||"—",
+    method:(payAttempt&&payAttempt.methodLabel)||"Razorpay · TEST"
+  });
+}
+function activatePro(){
+  state.pro=true;
+  $("proBtn").classList.add("active");
+  $("proBtnText").textContent="PRO ✓";
+  $("tryFree").classList.add("active");
+  $("tryFree").textContent="Pro Active — claim 15 coins";
+  $("verifiedBadge").classList.add("on");
+}
+function showFailure(title,reason){
+  payBusy=false;payPhase="";
+  $("payNowBtn").disabled=false;
+  $("failTitle").textContent=title;
+  $("failReason").textContent=reason;
+  $("failAmt").textContent=inr(payOrder.amount);
+  $("failPayId").textContent=(payAttempt&&payAttempt.payId)||"—";
+  $("failRetry").textContent=failMode==="verify"
+    ? "Payment dobara verify karo (paisa dobara nahi katega)" : "Dobara try karo";
+  showPayStep("failure");
+  pop(220,.25,"square");
+}
+function paymentFailed(reason){
+  recordTxn("failed");
+  showFailure("Payment Failed",reason);
+}
+function paymentCancelled(){
+  recordTxn("cancelled");
+  showFailure("Payment Cancelled",
+    "Tumne payment cancel kar diya. Koi paisa nahi kata aur coins / Pro credit nahi hua — balance bilkul same hai.");
+}
+function paymentSucceeded(serverCoins){
+  /* Coins / Pro are credited ONLY here — after server verification. */
+  var credited=payOrder.type==="pro" ? payOrder.coins
+    : (typeof serverCoins==="number"&&serverCoins>0 ? serverCoins : payOrder.coins);
+  payOrder.coins=credited;
+  recordTxn("success");
+  state.wallet+=credited;
+  if(payOrder.type==="pro")activatePro();
+  updateWallet();
+  payBusy=false;payPhase="";lastVerify=null;
+  $("payNowBtn").disabled=false;
+  $("successSub").textContent=payOrder.type==="pro"
+    ? "PRO subscription ka test payment Razorpay se verify ho gaya."
+    : "Coin pack ka test payment Razorpay se verify ho gaya.";
+  $("successBenefit").textContent=payOrder.type==="pro"
+    ? "👑 PRO active ho gaya + "+fmtFull(credited)+" trial coins tumhare account mein credit ho gaye!"
+    : "🪙 +"+fmtFull(credited)+" coins tumhare account mein credit ho gaye!";
+  $("successAmt").textContent=inr(payOrder.amount);
+  $("successMethod").textContent=payAttempt.methodLabel;
+  $("successPayId").textContent=payAttempt.payId;
+  $("successOrderId").textContent=payAttempt.orderId;
+  $("successBalance").textContent=fmtFull(state.wallet)+" coins";
+  var tw=$("tickWrap");var svg=tw.innerHTML;tw.innerHTML="";void tw.offsetWidth;tw.innerHTML=svg;
+  lastCredited=credited;
+  showPayStep("success");
+  chime();
+  animateCoinCredit(credited);
+}
+
+/* Step 3 of the flow: verify the Razorpay signature on our server. */
+function verifyPayment(seq,payload,orderCoins){
+  payPhase="verifying";
+  lastVerify={payload:payload,orderCoins:orderCoins};
+  setProc("Payment verify ho raha hai…",
+    "Razorpay se payment confirm karke server par signature check ho raha hai. Verify hone ke baad hi coins / Pro credit hoga — page band mat karo.",
+    "Order ban gaya","Payment ho gaya",
+    payOrder.type==="pro"?"Verify hone ke baad PRO active hoga":"Verify hone ke baad coins credit honge",2);
+  fetchJson(API_BASE+"/api/verify-payment",payload,65000).then(function(r){
+    if(seq!==paySeq||!payOrder)return;
+    if(r.ok&&r.data&&r.data.verified===true){
+      paymentSucceeded(orderCoins);
+    }else{
+      failMode="verify";
+      paymentFailed("Payment verify nahi ho paya, isliye coins credit nahi hue. Dobara pay mat karo — neeche wale button se sirf verify dobara try karo. Payment ID: "+payload.razorpay_payment_id);
+    }
+  }).catch(function(){
+    if(seq!==paySeq||!payOrder)return;
+    failMode="verify";
+    paymentFailed("Server se verify ka jawab nahi aaya (network / server jag raha hoga), isliye coins credit nahi hue. Dobara pay mat karo — neeche wale button se sirf verify dobara try karo. Payment ID: "+payload.razorpay_payment_id);
+  });
+}
+
+/* checkout.js is loaded in <head>; if that failed, retry once on demand. */
+function ensureRazorpay(cb){
+  if(typeof window.Razorpay==="function"){cb(true);return}
+  var sc=document.createElement("script");
+  sc.src="https://checkout.razorpay.com/v1/checkout.js";
+  sc.onload=function(){cb(typeof window.Razorpay==="function")};
+  sc.onerror=function(){cb(false)};
+  document.head.appendChild(sc);
+}
+
+/* Step 1+2: create the order on our server, then open Razorpay checkout. */
+function payWithRazorpay(){
+  if(!payOrder||payBusy)return;
+  var seq=++paySeq;
+  payBusy=true;payPhase="creating";failMode="pay";lastVerify=null;
+  payAttempt={payId:"—",orderId:"—",methodLabel:"Razorpay · TEST"};
+  $("payNowBtn").disabled=true;
+  setPayError("");
+  setProc("Server jag raha hai, thoda ruko…",
+    "Payment server (free tier) so raha ho to jagane mein 60 second tak lag sakte hain. Order bante hi Razorpay screen khulegi — wahan UPI sabse pehle milega.",
+    "Order ban raha hai","Razorpay checkout khulega (UPI pehle)",
+    payOrder.type==="pro"?"Verify hone ke baad PRO active hoga":"Verify hone ke baad coins credit honge",0);
+  pop(620,.14);
+  payAbort=window.AbortController?new AbortController():null;
+  var abortTimer=payAbort?setTimeout(function(){payAbort.abort()},65000):null;
+  fetchJson(API_BASE+"/api/create-order",{packId:payOrder.packId},65000,
+    payAbort?payAbort.signal:null).then(function(r){
+    if(abortTimer)clearTimeout(abortTimer);
+    if(seq!==paySeq||!payOrder)return;
+    var o=r.data||{};
+    if(!r.ok||!o.order_id||!o.key_id){
+      failMode="pay";
+      paymentFailed("Order nahi ban paya — server se jawab nahi aaya. Koi paisa nahi kata, coins credit nahi hue. Thodi der baad dobara try karo.");
+      return;
+    }
+    payPhase="modal";
+    payAttempt.orderId=o.order_id;
+    setProc("Razorpay checkout khul raha hai…",
+      "UPI, card, netbanking ya wallet — jo chaho Razorpay screen par choose karo. TEST MODE hai, asli paisa nahi katega.",
+      "Order ban gaya","Razorpay par payment karo",
+      payOrder.type==="pro"?"Verify hone ke baad PRO active hoga":"Verify hone ke baad coins credit honge",1);
+    ensureRazorpay(function(loaded){
+      if(seq!==paySeq||!payOrder)return;
+      if(!loaded){
+        failMode="pay";
+        paymentFailed("Razorpay checkout load nahi ho paya — internet check karke dobara try karo. Koi paisa nahi kata, coins credit nahi hue. Order ID: "+o.order_id);
+        return;
+      }
+      var settled=false;   /* success or failure already shown for this modal */
+      var rzp=new window.Razorpay({
+        key:o.key_id,
+        amount:o.amount,
+        currency:o.currency||"INR",
+        name:"LiveFame",
+        description:payOrder.title+" · TEST MODE",
+        order_id:o.order_id,
+        prefill:{},
+        theme:{color:"#ff2d55"},
+        modal:{
+          ondismiss:function(){
+            if(seq!==paySeq||!payOrder||settled)return;
+            settled=true;
+            paymentCancelled();
+          }
+        },
+        handler:function(response){
+          if(seq!==paySeq||!payOrder)return;
+          settled=true;
+          payAttempt.payId=response.razorpay_payment_id;
+          payAttempt.orderId=response.razorpay_order_id;
+          verifyPayment(seq,{
+            razorpay_order_id:response.razorpay_order_id,
+            razorpay_payment_id:response.razorpay_payment_id,
+            razorpay_signature:response.razorpay_signature
+          },o.coins);
+        }
+      });
+      rzp.on("payment.failed",function(response){
+        if(seq!==paySeq||!payOrder)return;
+        settled=true;
+        var err=(response&&response.error)||{};
+        if(err.metadata&&err.metadata.payment_id)payAttempt.payId=err.metadata.payment_id;
+        failMode="pay";
+        paymentFailed((err.description||"Payment fail ho gaya")+
+          " — koi paisa nahi kata aur coins credit nahi hue. Razorpay screen band karke dobara try karo.");
+      });
+      rzp.open();
+    });
+  }).catch(function(err){
+    if(abortTimer)clearTimeout(abortTimer);
+    if(seq!==paySeq||!payOrder)return;
+    failMode="pay";
+    paymentFailed("Server se connect nahi ho paya — internet check karo ya thodi der baad try karo. Koi paisa nahi kata, coins credit nahi hue.");
+  });
+}
+$("payNowBtn").onclick=payWithRazorpay;
+$("procCancel").onclick=function(){
+  if(!payOrder||payPhase!=="creating")return;
+  paySeq++;                       /* ignore the in-flight create-order reply */
+  if(payAbort){try{payAbort.abort()}catch(e){}payAbort=null}
+  paymentCancelled();
+};
+$("successDone").onclick=function(){
+  var wasPro=payOrder&&payOrder.type==="pro";
+  closePayment();closeShop();
+  if(wasPro)$("proOverlay").classList.remove("open");
+  if(lastCredited>0)animateCoinCredit(lastCredited);
+  toast("+"+fmtFull(lastCredited)+" coins credit ho gaye 🪙 Balance: "+fmtFull(state.wallet)+" coins");
+};
+$("failRetry").onclick=function(){
+  if(!payOrder||payBusy)return;
+  setPayError("");
+  if(failMode==="verify"&&lastVerify){
+    /* Payment already done — only re-verify, never charge again. */
+    payBusy=true;
+    verifyPayment(paySeq,lastVerify.payload,lastVerify.orderCoins);
+    return;
+  }
+  payAttempt=null;
+  showPayStep("methods");
+};
+$("failCancel").onclick=function(){
+  closePayment();
+  toast("Order cancel — koi paisa nahi kata, coins credit nahi hue");
+};
+
+/* transaction history */
+function renderHistory(){
+  var list=$("txnList");
+  $("txnEmpty").style.display=state.transactions.length?"none":"block";
+  list.innerHTML=state.transactions.map(function(t){
+    var when=t.when.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+    var credit=t.status==="success"
+      ? " · +"+fmtFull(t.coins)+" coins credited" : " · coins credit nahi hue";
+    return '<div class="txn"><div class="t-top"><div class="t-main"><b>'+escapeHtml(t.title)+
+      "</b><small>"+when+" · "+escapeHtml(t.method)+credit+"<br>"+escapeHtml(t.payId)+
+      '</small></div><span class="t-amt">'+inr(t.amount)+
+      '</span></div><div style="margin-top:9px"><span class="status-chip '+t.status+'">'+
+      (t.status==="success"?"Success · Credited":t.status)+"</span></div></div>";
+  }).join("");
+}
+function openHistory(){renderHistory();$("historyOverlay").classList.add("open")}
+$("shopHistory").onclick=openHistory;
+$("successHistory").onclick=function(){closePayment();openHistory()};
+$("historyClose").onclick=function(){$("historyOverlay").classList.remove("open")};
+
+var toastTimer=null;
+function toast(msg){
+  var t=$("toast");t.textContent=msg;t.classList.add("show");
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove("show")},2600);
+}
+
+/* ---------------- audio pops ---------------- */
+var audioCtx=null;
+function pop(freq,dur,type){
+  if(!state.sound)return;
+  try{
+    if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended")audioCtx.resume();
+    var o=audioCtx.createOscillator(),g=audioCtx.createGain();
+    o.type=type||"sine";o.frequency.value=freq;
+    g.gain.setValueAtTime(.12,audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+(dur||.18));
+    o.connect(g);g.connect(audioCtx.destination);
+    o.start();o.stop(audioCtx.currentTime+(dur||.18));
+  }catch(e){}
+}
+function chime(){pop(880,.22);setTimeout(function(){pop(1318,.3)},110)}
+
+/* ---------------- fans ---------------- */
+function fan(){
+  var name=pick(NAMES),g=pick(GRADS);
+  var r=Math.random();
+  return {name:name,grad:g,badge:r<.08?"mod":r<.2?"vip":r<.5?"fan":null};
+}
+function avatarHTML(f,size){
+  return '<div class="avatar" style="background:linear-gradient(145deg,'+f.grad[0]+','+f.grad[1]+')">'+
+    f.name.charAt(0).toUpperCase()+"</div>";
+}
+function addComment(f,text,kind){
+  var box=$("comments");
+  var d=document.createElement("div");
+  d.className="comment"+(kind?" "+kind:"");
+  var badge=f.badge?'<span class="badge '+f.badge+'">'+f.badge+"</span>":"";
+  d.innerHTML=avatarHTML(f)+'<div class="body"><span class="name">'+badge+
+    escapeHtml(f.name)+'</span> <span class="txt">'+escapeHtml(text)+"</span></div>";
+  box.appendChild(d);
+  while(box.children.length>26)box.removeChild(box.firstChild);
+  if(kind!=="join"){state.comments++;syncStats()}
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+
+function fanLine(){
+  var r=Math.random();
+  if(r<.34)return pick(GENERIC);
+  if(r<.55)return pick(TONE_LINES[state.tone]||GENERIC);
+  if(r<.82)return pick(TOPIC_LINES[state.topic]||GENERIC);
+  if(r<.92)return pick(REACTIONS);
+  return pick(GENERIC);
+}
+function spawnComment(){
+  if(!state.live)return;
+  var f=fan();
+  if(Math.random()<.14){
+    addComment(f,pick(JOIN_LINES),"join");
+  }else{
+    addComment(f,fanLine());
+    if(Math.random()<.3)burstHearts(2);
+  }
+  var speed=state.viewers>50000?rand(280,700):state.viewers>5000?rand(500,1200):rand(900,2200);
+  later(spawnComment,speed);
+}
+
+/* ---------------- hearts ---------------- */
+var HEART_COLORS=["#ff2d78","#ff5c9e","#a855f7","#ef4444","#f59e0b","#ec4899","#8b5cf6"];
+function burstHearts(n){
+  var box=$("hearts");
+  for(var i=0;i<n;i++){
+    var h=document.createElement("div");h.className="heart";
+    var size=rand(20,38),color=pick(HEART_COLORS);
+    h.style.left=rand(0,34)+"px";
+    h.style.setProperty("--drift",rand(-46,10)+"px");
+    h.style.setProperty("--rot",rand(-28,28)+"deg");
+    h.style.animationDuration=rand(2.6,4.4)+"s";
+    h.style.animationDelay=(i*0.09)+"s";
+    h.innerHTML='<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="'+color+'">'+
+      '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>';
+    box.appendChild(h);
+    (function(el){setTimeout(function(){el.remove()},5200)})(h);
+  }
+  state.likes+=n*Math.max(1,Math.round(state.viewers/900));
+  syncStats();
+}
+
+/* ---------------- gifts ---------------- */
+var giftBusy=false;
+function sendGift(gift,fromFan){
+  if(!state.live)return;
+  var f=fromFan||fan();
+  state.gifts++;state.coins+=gift.c;
+  state.fanCoins[f.name]=(state.fanCoins[f.name]||0)+gift.c;
+  addComment(f,"sent "+gift.e+" "+gift.n+" · "+fmtFull(gift.c)+" coins","gift");
+  if(state.pro&&gift.c>=500&&window.speechSynthesis){
+    try{
+      var utt=new SpeechSynthesisUtterance(f.name+" sent a "+gift.n+"!");
+      utt.rate=1.05;window.speechSynthesis.speak(utt);
+    }catch(e){}
+  }
+  burstHearts(gift.c>=1000?26:gift.c>=100?14:7);
+  chime();
+  if(!giftBusy){
+    giftBusy=true;
+    $("giftTitle").textContent="NEW GIFT! "+gift.e;
+    $("giftSub").textContent=f.name+" sent a "+gift.n+" · "+fmtFull(gift.c)+" coins";
+    var alert=$("giftAlert"),fill=$("giftBarFill");
+    fill.style.width="0";
+    alert.classList.add("show");
+    requestAnimationFrame(function(){fill.style.width=Math.min(100,18+gift.c/60)+"%"});
+    setTimeout(function(){alert.classList.remove("show");giftBusy=false},3000);
+  }
+  renderTopFans();syncStats();
+}
+function autoGift(){
+  if(!state.live)return;
+  var pool=state.viewers>20000?GIFTS:GIFTS.slice(0,5);
+  sendGift(pick(pool));
+  later(autoGift,rand(9000,22000));
+}
+GIFTS.forEach(function(g){
+  var b=document.createElement("button");b.className="gift-item";
+  b.innerHTML='<div class="ge">'+g.e+"</div><b>"+g.n+"</b><small>"+fmtFull(g.c)+" coins</small>";
+  b.onclick=function(){$("giftSheet").classList.remove("open");sendGift(g)};
+  $("giftGrid").appendChild(b);
+});
+$("giftBtn").onclick=function(){$("giftSheet").classList.toggle("open")};
+$("heartBtn").onclick=function(){burstHearts(9);pop(620,.12)};
+
+/* ---------------- viewers ---------------- */
+function tickViewers(){
+  if(!state.live)return;
+  var target=state.goal;
+  var gap=target-state.viewers;
+  var arriveFactor=Math.max(.06,1/Math.sqrt(state.arriveMin||1));
+  var step=gap*rand(.03,.08)*arriveFactor+rand(-target*.004,target*.01)*arriveFactor;
+  state.viewers=Math.max(3,state.viewers+step);
+  if(state.viewers>target*1.12)state.viewers=target*rand(1.0,1.1);
+  state.peak=Math.max(state.peak,state.viewers);
+  while(state.milestoneIdx<MILESTONES.length&&state.viewers>=MILESTONES[state.milestoneIdx]){
+    var m=MILESTONES[state.milestoneIdx++];
+    if(m>=1000)showMilestone(fmt(m)+" viewers! 🎉");
+    if(m>=1000){burstHearts(18);chime();
+      addComment({name:"ADMIN_BOT",grad:["#22c55e","#15803d"],badge:"mod"},
+        "🎉 "+fmtFull(m)+" viewers milestone unlocked!","gift");}
+  }
+  syncStats();
+}
+function showMilestone(text){
+  var m=$("milestone");m.textContent=text;m.classList.add("show");
+  setTimeout(function(){m.classList.remove("show")},2600);
+}
+function syncStats(){
+  $("viewerCount").textContent=fmt(state.viewers);
+  $("likesChip").textContent="♥ "+fmt(state.likes);
+  $("sideViewers").textContent=fmtFull(state.viewers);
+  $("sidePeak").textContent=fmtFull(state.peak);
+  $("sideLikes").textContent=fmtFull(state.likes);
+  $("sideComments").textContent=fmtFull(state.comments);
+  $("sideGifts").textContent=fmtFull(state.gifts);
+  $("sideCoins").textContent=fmtFull(state.coins);
+}
+function renderTopFans(){
+  var entries=Object.keys(state.fanCoins).map(function(k){return [k,state.fanCoins[k]]})
+    .sort(function(a,b){return b[1]-a[1]}).slice(0,5);
+  if(!entries.length)return;
+  $("topFans").innerHTML=entries.map(function(e,i){
+    var g=GRADS[i%GRADS.length];
+    return '<div class="fan-row"><div class="avatar" style="width:30px;height:30px;font-size:12px;background:linear-gradient(145deg,'+
+      g[0]+","+g[1]+')">'+e[0].charAt(0).toUpperCase()+"</div><span>"+escapeHtml(e[0])+
+      '</span><span class="coins">'+fmtFull(e[1])+" 🪙</span></div>";
+  }).join("");
+}
+
+/* ---------------- talking to fans ---------------- */
+function fanRepliesTo(text){
+  var t=text.toLowerCase();
+  var pool;
+  if(/hello|hi\b|hey|namaste|kaise ho|salaam/.test(t))
+    pool=["hello bhaiii 👋","hi hi hi!","namaste host ji 🙏","hello from the chat!","hey hey, finally bola bhai ne"];
+  else if(/thank|shukriya|dhanyavaad|love you|pyaar/.test(t))
+    pool=["we love you more ❤️","dil khush kar diya bhai","hamesha saath hain hum","aww 🥺❤️","host is the sweetest"];
+  else if(/gift|donate|rose|lion|coin/.test(t))
+    pool=["gift bhej raha hoon rukko 🎁","rose incoming 🌹","koi lion bhej do bhai ke liye","coins ready hain mere paas","gift spam karo sab!"];
+  else if(/follow|subscribe|share/.test(t))
+    pool=["followed ✅","share kar diya doston ko","subscribed bhai, bell bhi on 🔔","sab follow karo jaldi","done done done"];
+  else if(/song|gaana|sing|music/.test(t))
+    pool=["gao bhai gao 🎤","ek gaana ho jaye","request bhej di hai chat mein","awaaz sunne aaye hain hum","encore!"];
+  else if(/joke|funny|hasa|comedy/.test(t))
+    pool=["😂😂😂","bhai hasa diya","ye joke clip hoga","pet dukh gaya","ek aur ek aur"];
+  else if(/\?/.test(t))
+    pool=["haan bhai bilkul","nahi yaar, mere hisaab se ulta hai","chat mein sab haan bol rahe hain","good question bhai","mera jawab: haan, 100%","sochne do... haan!"];
+  else
+    pool=["sahi bola bhai 🔥","bilkul sahi baat","ye line toh viral hogi","host ne dil ki baat keh di","chat agree karta hai 💯","kya baat hai kya baat hai","note kar liya maine ye"];
+  var n=2+Math.floor(Math.random()*3);
+  for(var i=0;i<n;i++){
+    (function(delay){later(function(){if(state.live)addComment(fan(),pick(pool))},delay)})(rand(500,2600)+i*700);
+  }
+  burstHearts(5);
+  if(/gift|donate|rose|lion/.test(t))later(function(){sendGift(pick(GIFTS.slice(0,6)))},rand(1400,2600));
+}
+function userSays(text){
+  text=(text||"").trim();if(!text||!state.live)return;
+  addComment({name:"@"+state.handle,grad:["#ff2d78","#a855f7"],badge:null},text,"me");
+  fanRepliesTo(text);
+}
+function sendComment(){
+  if(!$("say").value.trim())return false;
+  userSays($("say").value);$("say").value="";$("say").blur();return true;
+}
+$("say").addEventListener("keydown",function(e){
+  if(e.key==="Enter")sendComment();
+});
+$("planeBtn").onclick=function(){
+  if(sendComment())return;
+  if(!state.live)return;
+  state.viewers+=state.goal*rand(.01,.025);burstHearts(8);pop(740,.15);
+  toast("Fans are sharing your live 🚀");
+  for(var i=0;i<3;i++)(function(d){later(function(){
+    if(state.live)addComment(fan(),pick(["shared the live with my friends ✈️","share kar diya, sab aa rahe hain","sent this live to the group chat","ye live sabko dekhna chahiye, shared!"]));
+  },d)})(rand(400,1800)+i*650);
+};
+
+/* voice */
+$("micBtn").onclick=function(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){$("micBtn").classList.add("off");toast("Mic muted — voice chat not supported here, type instead");return}
+  if(state.micOn){stopMic();return}
+  var rec=new SR();
+  rec.lang="hi-IN";rec.continuous=true;rec.interimResults=true;
+  rec.onresult=function(ev){
+    var interim="",final="";
+    for(var i=ev.resultIndex;i<ev.results.length;i++){
+      if(ev.results[i].isFinal)final+=ev.results[i][0].transcript;
+      else interim+=ev.results[i][0].transcript;
+    }
+    var shown=(final||interim).trim();
+    if(shown){$("captionText").textContent=shown;$("caption").classList.add("show")}
+    if(final.trim()){userSays(final.trim());
+      setTimeout(function(){$("caption").classList.remove("show")},2200)}
+  };
+  rec.onerror=function(e){
+    if(e.error==="not-allowed"||e.error==="service-not-allowed")
+      toast("Mic permission needed for voice chat");
+    stopMic();
+  };
+  rec.onend=function(){if(state.micOn){try{rec.start()}catch(e){stopMic()}}};
+  try{rec.start()}catch(e){toast("Could not start the mic");return}
+  state.recog=rec;state.micOn=true;
+  $("micBtn").classList.add("active");$("micBtn").classList.remove("off");
+  toast("Fans can hear you — bolo kuch!");
+};
+function stopMic(){
+  state.micOn=false;
+  if(state.recog){try{state.recog.stop()}catch(e){}state.recog=null}
+  $("micBtn").classList.remove("active");
+  if(state.live)$("micBtn").classList.add("off");
+  $("caption").classList.remove("show");
+}
+
+/* ---------------- camera ---------------- */
+function startCamera(){
+  var video=$("cam");
+  if(state.camOff||!state.useCam||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    video.style.display="none";$("stageBg").style.display="block";
+    if(state.useCam&&!state.camOff)toast("Camera not available here — stage mode on");
+    return;
+  }
+  navigator.mediaDevices.getUserMedia({video:{facingMode:state.facing},audio:false})
+    .then(function(stream){
+      state.stream=stream;video.srcObject=stream;
+      video.style.display="block";$("stageBg").style.display="none";
+      video.style.transform=state.facing==="user"?"scaleX(-1)":"none";
+    })
+    .catch(function(){
+      video.style.display="none";$("stageBg").style.display="block";
+      toast("Camera permission off — stage mode on, fans still here!");
+    });
+}
+function stopCamera(){
+  if(state.stream){state.stream.getTracks().forEach(function(t){t.stop()});state.stream=null}
+  $("cam").srcObject=null;
+}
+$("flipBtn").onclick=function(){
+  state.facing=state.facing==="user"?"environment":"user";
+  if(state.camOff){toast("Camera is off — tap the video icon to turn it on");return}
+  stopCamera();startCamera();
+};
+$("camBtn").onclick=function(){
+  state.camOff=!state.camOff;
+  $("camBtn").classList.toggle("off",state.camOff);
+  if(state.camOff){stopCamera();$("cam").style.display="none";$("stageBg").style.display="block";toast("Camera off")}
+  else{startCamera();toast("Camera on")}
+};
+
+/* ---- Instagram-live rail + bottom bar actions ---- */
+function closeSheets(){
+  ["giftSheet","fxSheet","menuSheet"].forEach(function(id){$(id).classList.remove("open")});
+}
+function toggleSheet(id){
+  var was=$(id).classList.contains("open");closeSheets();
+  if(!was)$(id).classList.add("open");
+}
+$("giftBtn").onclick=function(){toggleSheet("giftSheet")};
+$("fxBtn").onclick=function(){toggleSheet("fxSheet")};
+function openMenu(){
+  $("menuTitle").textContent=state.handle;
+  $("menuSub").textContent=state.displayName+" · "+state.topic+" · "+state.tone+" tone · "+fmt(state.viewers)+" watching · goal "+fmt(state.goal);
+  $("menuCommentsState").textContent=state.commentsOn?"On":"Off";
+  $("menuSoundState").textContent=state.sound?"On":"Off";
+  toggleSheet("menuSheet");
+}
+$("menuBtn").onclick=openMenu;
+$("hostBtn").onclick=openMenu;
+$("menuGift").onclick=function(){closeSheets();$("giftSheet").classList.add("open")};
+$("menuShop").onclick=function(){closeSheets();openShop()};
+$("menuComments").onclick=function(){
+  state.commentsOn=!state.commentsOn;
+  $("comments").style.display=state.commentsOn?"flex":"none";
+  $("menuCommentsState").textContent=state.commentsOn?"On":"Off";
+};
+$("menuSound").onclick=function(){
+  state.sound=!state.sound;
+  $("soundSwitch").classList.toggle("on",state.sound);
+  $("menuSoundState").textContent=state.sound?"On":"Off";
+  if(state.sound)pop(880,.15);
+};
+$("menuEnd").onclick=function(){closeSheets();endLive()};
+
+var THEMES=[
+  {n:"Stage lights",bg:"radial-gradient(420px 300px at 50% 18%,rgba(255,45,120,.5),transparent 65%),radial-gradient(520px 420px at 15% 85%,rgba(124,58,237,.55),transparent 65%),radial-gradient(420px 360px at 90% 70%,rgba(14,165,233,.35),transparent 65%),linear-gradient(180deg,#1b1030,#0b0914)"},
+  {n:"Sunset",bg:"radial-gradient(460px 340px at 50% 22%,rgba(255,140,0,.65),transparent 65%),linear-gradient(180deg,#3b0f2e,#7c1d3f 55%,#1a0b24)"},
+  {n:"Ocean",bg:"radial-gradient(460px 340px at 50% 20%,rgba(34,211,238,.55),transparent 65%),linear-gradient(180deg,#062a3a,#0b3b54 55%,#051820)"},
+  {n:"Neon city",bg:"radial-gradient(420px 320px at 18% 25%,rgba(0,255,200,.4),transparent 62%),radial-gradient(420px 320px at 85% 70%,rgba(255,0,170,.5),transparent 62%),linear-gradient(180deg,#0a0a1e,#160a2e)"},
+  {n:"Royal gold",bg:"radial-gradient(460px 340px at 50% 20%,rgba(245,197,66,.55),transparent 65%),linear-gradient(180deg,#2a1c05,#4a3208 55%,#170f02)"}
+];
+$("mediaBtn").onclick=function(){
+  state.themeIdx=(state.themeIdx+1)%THEMES.length;
+  $("stageBg").style.background=THEMES[state.themeIdx].bg;
+  toast("Background: "+THEMES[state.themeIdx].n+(state.stream?" (shows when camera is off)":""));
+  burstHearts(3);
+};
+var FILTERS=[
+  {n:"Normal",f:"none",bg:"linear-gradient(145deg,#334155,#0f172a)"},
+  {n:"Warm",f:"sepia(.35) saturate(1.4) brightness(1.05)",bg:"linear-gradient(145deg,#f59e0b,#b45309)"},
+  {n:"Pink glow",f:"saturate(1.5) hue-rotate(-12deg) brightness(1.08)",bg:"linear-gradient(145deg,#ff2d78,#a855f7)"},
+  {n:"Cool",f:"saturate(1.2) hue-rotate(18deg) brightness(1.03)",bg:"linear-gradient(145deg,#0ea5e9,#155e75)"},
+  {n:"Vintage",f:"sepia(.6) contrast(.92) brightness(1.02)",bg:"linear-gradient(145deg,#a16207,#713f12)"},
+  {n:"B&W",f:"grayscale(1) contrast(1.1)",bg:"linear-gradient(145deg,#6b7280,#111827)"}
+];
+FILTERS.forEach(function(fx,i){
+  var b=document.createElement("button");b.className="fx-item"+(i===0?" sel":"");
+  b.style.background=fx.bg;b.textContent=fx.n;
+  b.onclick=function(){
+    $("fxGrid").querySelectorAll(".fx-item").forEach(function(c){c.classList.remove("sel")});
+    b.classList.add("sel");
+    $("cam").style.filter=fx.f;$("stageBg").style.filter=fx.f;
+    toast("Effect: "+fx.n);burstHearts(4);
+    setTimeout(closeSheets,450);
+  };
+  $("fxGrid").appendChild(b);
+});
+function joinBurst(n,line){
+  for(var i=0;i<n;i++)(function(d){later(function(){
+    if(state.live)addComment(fan(),line||pick(JOIN_LINES),"join");
+  },d)})(rand(300,1500)+i*550);
+}
+$("linkBtn").onclick=function(){
+  if(!state.live)return;
+  state.viewers+=state.goal*rand(.008,.02);pop(660,.14);
+  toast("Invite link sent — fans are joining 🔗");
+  joinBurst(4);
+};
+$("inviteBtn").onclick=function(){
+  if(!state.live)return;
+  state.viewers+=state.goal*rand(.01,.03);burstHearts(6);
+  toast("Invites sent to your followers");
+  joinBurst(5);
+  later(function(){if(state.live)addComment(fan(),"invite mila, aa gaya main 🙌")},1600);
+};
+$("guestBtn").onclick=function(){
+  if(!state.live)return;
+  state.guestOn=!state.guestOn;
+  if(state.guestOn){
+    var f=fan();
+    $("guestAvatar").textContent=f.name.charAt(0).toUpperCase();
+    $("guestAvatar").style.background="linear-gradient(145deg,"+f.grad[0]+","+f.grad[1]+")";
+    $("guestTile").style.background="linear-gradient(160deg,"+f.grad[0]+"55,"+f.grad[1]+"88),#14101f";
+    $("guestName").textContent=f.name;
+    $("guestTile").classList.add("on");
+    toast(f.name+" joined as your guest 🎥");
+    addComment(f,"hello hello! guest ban ke aa gaya 🎥");
+    burstHearts(8);
+    later(function(){if(state.live&&state.guestOn)addComment(fan(),"guest entry OP hai 🔥")},1200);
+  }else{
+    $("guestTile").classList.remove("on");
+    toast("Guest left the live");
+  }
+};
+var QUESTIONS=["bhai tumne live start kab kiya tha pehli baar?","tumhara favourite gaana kaun sa hai?",
+"ek din mein kitni der live karte ho?","Assam se ho kya bhai?","camera kaun sa use karte ho?",
+"2 million kab honge, kya lagta hai?","tumhari sabse badi khushi kya hai?","chat ke liye ek advice do please",
+"kal bhi live aaoge kya isi time?","tumhara dream kya hai sach mein?"];
+$("questionBtn").onclick=function(){
+  if(!state.live)return;
+  toast("Fans are sending questions ❓");
+  for(var i=0;i<3;i++)(function(d){later(function(){
+    if(state.live)addComment(fan(),"❓ "+pick(QUESTIONS));
+  },d)})(rand(400,1400)+i*900);
+};
+
+/* ---------------- go live / end ---------------- */
+function show(id){
+  ["setup","live","summary"].forEach(function(s){$(s).classList.toggle("on",s===id)});
+}
+function goLive(){
+  var h=$("handle").value.trim().replace(/^@/,"")||"your_username";
+  state.handle=h;
+  state.displayName=$("displayName").value.trim()||"Your Name";
+  state.goal=effectiveViewers();
+  if(state.bonusViewers>0){
+    state.bonusViewers=0;state.inviteClaimed=false;
+    $("invitePill").classList.remove("claimed");
+    $("inviteText").textContent="Invite friends, earn bonus viewers!";
+    syncAudienceText();
+  }
+  state.live=true;state.viewers=rand(4,18);state.peak=state.viewers;
+  state.likes=0;state.comments=0;state.gifts=0;state.coins=0;
+  state.fanCoins={};state.milestoneIdx=0;state.startedAt=Date.now();
+  state.camOff=false;state.guestOn=false;state.commentsOn=true;
+  $("comments").innerHTML="";$("hearts").innerHTML="";
+  $("comments").style.display="flex";
+  closeSheets();
+  $("guestTile").classList.remove("on");
+  $("camBtn").classList.remove("off");
+  $("micBtn").classList.remove("off","active");
+  $("hostName").textContent=h;
+  $("verifiedBadge").classList.toggle("on",state.pro);
+  $("hostAvatar").textContent=h.charAt(0).toUpperCase();
+  $("stageFace").textContent=h.charAt(0).toUpperCase();
+  $("stageName").textContent="@"+h+" is live";
+  show("live");syncStats();renderTopFansReset();
+  startCamera();
+  pop(520,.15);setTimeout(function(){pop(780,.2)},140);
+  later(function(){addComment({name:"ADMIN_BOT",grad:["#22c55e","#15803d"],badge:"mod"},
+    "Welcome to @"+h+"'s live! Be kind, spam hearts ❤️","gift")},600);
+  later(spawnComment,900);
+  later(autoGift,rand(7000,13000));
+  every(tickViewers,900);
+  every(function(){burstHearts(Math.random()<.5?1:2)},1400);
+  every(function(){
+    var s=Math.floor((Date.now()-state.startedAt)/1000);
+    $("timer").textContent=String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  },500);
+  $("instaToast").classList.add("show");
+  later(function(){$("instaToast").classList.remove("show")},5600);
+}
+function renderTopFansReset(){
+  $("topFans").innerHTML="<p>Your biggest AI fans will show up here as gifts land.</p>";
+}
+function fameFor(peak){
+  if(peak>=2000000)return ["2M Legend 👑",1,"Max level reached — 2 million!"];
+  if(peak>=1000000)return ["Superstar 🌟",.9,"Next: 2M Legend at 2M peak"];
+  if(peak>=500000)return ["Mega Star ✨",.78,"Next: Superstar at 1M peak"];
+  if(peak>=100000)return ["Viral Star 🌟",.64,"Next: Mega Star at 500K peak"];
+  if(peak>=10000)return ["Rising Creator 🚀",.58,"Next: Viral Star at 100K peak"];
+  if(peak>=1000)return ["Rising Star ⭐",.34,"Next: Rising Creator at 10K peak"];
+  return ["New Streamer 🌱",.14,"Next: Rising Star at 1K peak"];
+}
+function endLive(){
+  if(!state.live)return;
+  state.live=false;clearTimers();stopCamera();stopMic();
+  $("instaToast").classList.remove("show");closeSheets();
+  $("guestTile").classList.remove("on");state.guestOn=false;
+  var s=Math.floor((Date.now()-state.startedAt)/1000);
+  $("sumPeak").textContent=fmt(state.peak);
+  $("sumTime").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+  $("sumLikes").textContent=fmt(state.likes);
+  $("sumComments").textContent=fmtFull(state.comments);
+  $("sumGifts").textContent=fmtFull(state.gifts);
+  $("sumCoins").textContent=fmtFull(state.coins);
+  $("sumSub").textContent="@"+state.handle+" · "+state.topic+" · "+state.tone+" tone · "+fmt(state.peak)+" peak viewers. Fans are asking for the next live already.";
+  $("sumWallet").textContent="🪙 Wallet balance: "+fmtFull(state.wallet)+" coins";
+  var fame=fameFor(state.peak);
+  $("fameLevel").textContent=fame[0];$("fameNext").textContent=fame[2];
+  show("summary");
+  requestAnimationFrame(function(){
+    document.querySelector("#fameBar i").style.width=(fame[1]*100)+"%";
+  });
+  chime();
+}
+$("goLive").onclick=goLive;
+$("endBtn").onclick=endLive;
+$("againBtn").onclick=goLive;
+$("setupBtn").onclick=function(){show("setup")};
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden&&state.live){/* keep session; timers throttle naturally */}
+});
+})();
+</script>
+</body>
+</html>

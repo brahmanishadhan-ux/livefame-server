@@ -7,6 +7,7 @@
 const express = require('express');
 const cors = require('cors');
 const crypto = require('crypto');
+const path = require('path');
 const Razorpay = require('razorpay');
 
 const KEY_ID = process.env.RAZORPAY_KEY_ID;
@@ -41,9 +42,12 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
-app.get('/', (req, res) => {
+app.get('/health', (req, res) => {
   res.json({ ok: true, app: 'LiveFame payment server', mode: KEY_ID.startsWith('rzp_test_') ? 'test' : 'live' });
 });
+
+// Serve the LiveFame web app at /
+app.use(express.static(path.join(__dirname, 'public')));
 
 // STEP 1: Create order
 app.post('/api/create-order', async (req, res) => {
